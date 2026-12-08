@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>QR Timbratura - Bar</title>
+<style>
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#fff;color:#0b1120;font-family:system-ui,sans-serif;text-align:center;padding:16px}
+#w canvas{width:min(80vmin,460px)!important;height:auto!important}
+#login{display:none;flex-direction:column;gap:8px;width:min(320px,100%)}
+input,button{font-size:1rem;padding:10px;border-radius:10px;border:1px solid #94a3b8}
+button{background:#0b1120;color:#fff}
+</style></head>
+<body>
+<h1>Timbra qui</h1>
+<div id="w"></div>
+<p id="s">Accesso...</p>
+<div id="login"><input id="em" type="email" placeholder="Email del bar" /><input id="pw" type="password" placeholder="Password" /><button id="go">Accedi</button></div>
+<script src="./pureqr.js"></script>
+<script type="module">
+import { auth, db, ref, update, serverTimestamp, signInWithEmailAndPassword, onAuthStateChanged } from "./firebase-sync.js";
+const $ = id => document.getElementById(id);
+let corrente = null, timer = null;
+async function ruota() {
+  const token = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
+  try {
+    await update(ref(db, 'qr'), { precedente: corrente, corrente: { token, ts: serverTimestamp() } });
+    corrente = { token };
+    PureQR.renderToCanvas($('w'), 'CMQR1|' + token, 460);
+    $('s').textContent = 'QR aggiornato alle ' + new Date().toLocaleTimeString('it-IT') + ' (cambia ogni 30 secondi)';
+  } catch (e) { $('s').textContent = 'Errore: ' + e.message; }
+}
+onAuthStateChanged(auth, u => {
+  if (u && !u.isAnonymous) {
+    $('login').style.display = 'none';
+    if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
+    ruota(); clearInterval(timer); timer = setInterval(ruota, 30000);
+  } else { clearInterval(timer); $('w').innerHTML = ''; $('s').textContent = 'Accedi con l\'account del bar'; $('login').style.display = 'flex'; }
+});
+$('go').onclick = () => signInWithEmailAndPassword(auth, $('em').value.trim(), $('pw').value).catch(e => $('s').textContent = 'Login non riuscito: ' + e.message);
+</script></body></html>

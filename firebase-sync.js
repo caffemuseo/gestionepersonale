@@ -1,11 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {
-  getDatabase,
-  ref,
-  set,
-  push,
-  onValue
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, get, set, push, update, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getAuth, signInAnonymously, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 export const firebaseConfig = {
   apiKey: "AIzaSyAtcAlogYmUJQMSZcmA2HkjICXiYPy248o",
@@ -18,29 +13,6 @@ export const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-const db = getDatabase(app);
-
-export async function registraLetturaQR(percorso, codiceQR, operatore = "") {
-  const payload = {
-    qr: codiceQR,
-    operatore: operatore || "non_specificato",
-    gpsStato: "standby",
-    timestamp: Date.now(),
-    aggiornatoAlle: new Date().toISOString()
-  };
-  await set(ref(db, percorso), payload);
-  await push(ref(db, `${percorso}_storico`), payload);
-  return payload;
-}
-
-export function ascoltaUltimaLetturaQR(percorso, callback) {
-  return onValue(
-    ref(db, percorso),
-    (snapshot) => {
-      callback(snapshot.val(), null);
-    },
-    (error) => {
-      callback(null, error);
-    }
-  );
-}
+export const db = getDatabase(app);
+export const auth = getAuth(app);
+export { ref, get, set, push, update, onValue, serverTimestamp, signInAnonymously, signInWithEmailAndPassword, onAuthStateChanged };
