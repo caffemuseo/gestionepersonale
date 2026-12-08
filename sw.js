@@ -1,8 +1,10 @@
-const CACHE_NAME = 'pwa-cache-v1';
+const CACHE_NAME = 'pwa-gps-gestionepersonale-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
+  './gps-pwa.js',
+  './firebase-sync.js',
   './icon-192.png',
   './icon-512.png'
 ];
@@ -29,8 +31,6 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-
-  // Per richieste GPS / API esterne vai sempre in rete
   const url = new URL(event.request.url);
   if (url.origin !== location.origin) return;
 
