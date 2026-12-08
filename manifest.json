@@ -1,6 +1,6 @@
 {
-  "name": "Gestione Personale & QR",
-  "short_name": "QR Personale",
+  "name": "Timbratura QR",
+  "short_name": "Timbra QR",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

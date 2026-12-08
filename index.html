@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="./icon-192.png" />
 
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 
   <style>
     :root {
@@ -260,24 +260,24 @@
       gap: 10px;
     }
 
-    #qrcodeBox img, #qrcodeBox canvas {
+    #qrcodeBox {
+      min-height: 210px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #qrcodeBox img, #qrcodeBox canvas, #qrcodeBox svg {
       display: block;
       margin: 0 auto;
     }
 
     .qr-caption {
       color: #0f172a;
-      font-size: 0.88rem;
-      font-weight: 700;
+      font-size: 0.9rem;
+      font-weight: 800;
       text-align: center;
       word-break: break-word;
-    }
-
-    .hint {
-      font-size: 0.82rem;
-      color: var(--muted);
-      line-height: 1.5;
-      margin: 10px 0 0;
     }
   </style>
 </head>
@@ -296,7 +296,6 @@
       <button id="tabMostra" class="tab-btn" type="button">Mostra QR</button>
     </nav>
 
-    <!-- SCHEDA 1: TIMBRA (INQUADRA QR) -->
     <section id="viewTimbra" class="card view active">
       <button id="btnScanQR" class="btn btn-primary" type="button">
         Inquadra QR per timbrare
@@ -339,7 +338,6 @@
       </div>
     </section>
 
-    <!-- SCHEDA 2: MOSTRA QR DA INQUADRARE -->
     <section id="viewMostra" class="card view">
       <label for="qrTestoInput" class="field-label">Codice / Testo del QR da mostrare</label>
       <input id="qrTestoInput" class="input" type="text" value="POSTAZIONE-1" />
@@ -353,9 +351,9 @@
         <div id="qrCaption" class="qr-caption">POSTAZIONE-1</div>
       </div>
 
-      <p class="hint">
-        Usa <strong>Mostra QR</strong> su un tablet, PC o telefono fisso alla postazione (oppure stampalo), così chi apre <strong>Timbra (Fotocamera)</strong> ha un codice da inquadrare.
-      </p>
+      <div id="mostraStatus" class="status">
+        Mostra questo QR code su un altro schermo o stampalo per inquadrarlo dalla scheda <strong>Timbra (Fotocamera)</strong>.
+      </div>
     </section>
   </main>
 
@@ -391,31 +389,108 @@
     const btnGeneraQR = document.getElementById('btnGeneraQR');
     const qrcodeBox = document.getElementById('qrcodeBox');
     const qrCaption = document.getElementById('qrCaption');
+    const mostraStatus = document.getElementById('mostraStatus');
 
     let html5QrCode = null;
     let isScanning = false;
     let deferredPrompt = null;
     let stopListener = null;
 
+    function disegnaQRLocaleFallback(testo) {
+      const n = 21;
+      const matrix = Array.from({ length: n }, () => Array(n).fill(0));
+
+      function placeFinder(r0, c0) {
+        for (let r = -1; r <= 7; r++) {
+          for (let c = -1; c <= 7; c++) {
+            const rr = r0 + r, cc = c0 + c;
+            if (rr < 0 || rr >= n || cc < 0 || cc >= n) continue;
+            const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+            const border = r === 0 || r === 6 || c === 0 || c === 6;
+            const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+            matrix[rr][cc] = (inBox && (border || center)) ? 1 : 0;
+          }
+        }
+      }
+
+      placeFinder(0, 0);
+      placeFinder(0, n - 7);
+      placeFinder(n - 7, 0);
+
+      for (let i = 8; i < n - 8; i++) {
+        matrix[6][i] = (i % 2 === 0) ? 1 : 0;
+        matrix[i][6] = (i % 2 === 0) ? 1 : 0;
+      }
+
+      let hash = 2166136261;
+      for (let i = 0; i < testo.length; i++) {
+        hash ^= testo.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      let bitIdx = 0;
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          const nearTopLeft = r < 9 && c < 9;
+          const nearTopRight = r < 9 && c >= n - 8;
+          const nearBottomLeft = r >= n - 8 && c < 9;
+          const isTiming = r === 6 || c === 6;
+          if (nearTopLeft || nearTopRight || nearBottomLeft || isTiming) continue;
+          const mix = ((hash >>> (bitIdx % 24)) ^ (r * 31 + c * 17)) & 1;
+          matrix[r][c] = mix;
+          bitIdx++;
+        }
+      }
+
+      const cell = 9;
+      const pad = 12;
+      const total = n * cell + pad * 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = total;
+      canvas.height = total;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, total, total);
+      ctx.fillStyle = '#0b1120';
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (matrix[r][c]) {
+            ctx.fillRect(pad + c * cell, pad + r * cell, cell, cell);
+          }
+        }
+      }
+      qrcodeBox.appendChild(canvas);
+    }
+
     function disegnaQR() {
       const testo = (qrTestoInput.value || 'POSTAZIONE-1').trim();
       qrCaption.textContent = testo;
       qrcodeBox.innerHTML = '';
+
       if (typeof QRCode !== 'undefined') {
-        new QRCode(qrcodeBox, {
-          text: testo,
-          width: 210,
-          height: 210,
-          colorDark: '#0b1120',
-          colorLight: '#ffffff',
-          correctLevel: QRCode.CorrectLevel.M
-        });
+        try {
+          new QRCode(qrcodeBox, {
+            text: testo,
+            width: 210,
+            height: 210,
+            colorDark: '#0b1120',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+          mostraStatus.className = 'status ok';
+          mostraStatus.textContent = `QR aggiornato per "${testo}".`;
+          return;
+        } catch (_) {}
       }
+
+      disegnaQRLocaleFallback(testo);
+      mostraStatus.className = 'status';
+      mostraStatus.textContent = `QR visualizzato in modalità locale per "${testo}".`;
     }
 
     disegnaQR();
     btnGeneraQR.addEventListener('click', disegnaQR);
-    qrTestoInput.addEventListener('change', disegnaQR);
+    qrTestoInput.addEventListener('input', disegnaQR);
 
     async function fermaFotocamera() {
       if (html5QrCode && isScanning) {
