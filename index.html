@@ -3,16 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Gestione Personale - Lettura QR</title>
+  <title>Timbratura QR - Gestione Personale</title>
 
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0b1120" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="QR Personale" />
+  <meta name="apple-mobile-web-app-title" content="Timbra QR" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
 
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
   <style>
     :root {
@@ -23,7 +24,6 @@
       --muted: #94a3b8;
       --accent: #38bdf8;
       --accent-2: #10b981;
-      --warn: #f59e0b;
       --danger: #f43f5e;
       --border: rgba(148, 163, 184, 0.16);
     }
@@ -39,7 +39,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: radial-gradient(circle at top, #172544 0%, var(--bg) 62%);
       color: var(--text);
-      padding: 20px 16px 36px;
+      padding: 18px 16px 36px;
       display: flex;
       justify-content: center;
     }
@@ -49,7 +49,7 @@
       max-width: 520px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
 
     .header {
@@ -63,8 +63,8 @@
     }
 
     .header img {
-      width: 52px;
-      height: 52px;
+      width: 48px;
+      height: 48px;
       border-radius: 14px;
       flex-shrink: 0;
       border: 1px solid rgba(56, 189, 248, 0.35);
@@ -82,16 +82,32 @@
       color: var(--muted);
     }
 
-    .badge-standby {
-      display: inline-block;
-      margin-top: 6px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.74rem;
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 6px;
+    }
+
+    .tab-btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 0.92rem;
       font-weight: 700;
-      background: rgba(245, 158, 11, 0.16);
-      color: #fcd34d;
-      border: 1px solid rgba(245, 158, 11, 0.35);
+      cursor: pointer;
+      background: transparent;
+      color: var(--muted);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid rgba(56, 189, 248, 0.35);
     }
 
     .card {
@@ -101,38 +117,26 @@
       padding: 16px;
     }
 
-    .field-label {
-      display: block;
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-bottom: 6px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+    .view {
+      display: none;
     }
 
-    .input {
-      width: 100%;
-      background: var(--card-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 11px 12px;
-      font-size: 0.95rem;
-      margin-bottom: 12px;
+    .view.active {
+      display: block;
     }
 
     .btn {
       width: 100%;
       border: 0;
-      border-radius: 14px;
-      padding: 14px 18px;
-      font-size: 1rem;
-      font-weight: 700;
+      border-radius: 16px;
+      padding: 17px;
+      font-size: 1.05rem;
+      font-weight: 800;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 10px;
       transition: transform 0.12s ease;
     }
 
@@ -149,12 +153,27 @@
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      border-radius: 12px;
+      margin-top: 10px;
+    }
+
+    .btn-link {
+      background: transparent;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      border-radius: 12px;
       margin-top: 10px;
     }
 
     #qr-reader {
       width: 100%;
-      margin-top: 12px;
+      margin-top: 14px;
       border-radius: 14px;
       overflow: hidden;
       background: #060a14;
@@ -182,14 +201,14 @@
     }
 
     .info-box {
-      margin-top: 12px;
+      margin-top: 10px;
       background: var(--card-2);
       border-radius: 12px;
       padding: 12px 14px;
     }
 
     .info-label {
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -202,34 +221,85 @@
       word-break: break-word;
     }
 
+    .settings-panel {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .input {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      margin-bottom: 12px;
+    }
+
+    .qr-display-wrap {
+      margin-top: 12px;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    #qrcodeBox img, #qrcodeBox canvas {
+      display: block;
+      margin: 0 auto;
+    }
+
+    .qr-caption {
+      color: #0f172a;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-align: center;
+      word-break: break-word;
+    }
+
     .hint {
       font-size: 0.82rem;
       color: var(--muted);
       line-height: 1.5;
-      margin: 0;
+      margin: 10px 0 0;
     }
   </style>
 </head>
 <body>
   <main class="app">
     <header class="header">
-      <img src="./icon-192.png" alt="Icona App" />
+      <img src="./icon-192.png" alt="Icona Timbratura" />
       <div>
-        <h1>Gestione Personale</h1>
-        <p>Modalità QR • Firebase: gestionepersonale-aaf13</p>
-        <span class="badge-standby">GPS in standby</span>
+        <h1>Timbratura QR</h1>
+        <p>Inquadra o mostra un QR per timbrare</p>
       </div>
     </header>
 
-    <section class="card">
-      <label for="percorsoInput" class="field-label">Percorso su Firebase</label>
-      <input id="percorsoInput" class="input" type="text" value="timbrature/postazione1" />
+    <nav class="tabs" aria-label="Modalità">
+      <button id="tabTimbra" class="tab-btn active" type="button">Timbra (Fotocamera)</button>
+      <button id="tabMostra" class="tab-btn" type="button">Mostra QR</button>
+    </nav>
 
-      <label for="operatoreInput" class="field-label">Operatore / Note (opzionale)</label>
-      <input id="operatoreInput" class="input" type="text" placeholder="Es. Marco o turno mattina" />
-
+    <!-- SCHEDA 1: TIMBRA (INQUADRA QR) -->
+    <section id="viewTimbra" class="card view active">
       <button id="btnScanQR" class="btn btn-primary" type="button">
-        Inquadra QR Code
+        Inquadra QR per timbrare
       </button>
 
       <button id="btnStopQR" class="btn btn-secondary" type="button" style="display: none;">
@@ -243,23 +313,48 @@
       <div id="qr-reader"></div>
 
       <div id="statusBox" class="status">
-        GPS in standby. Tocca <strong>Inquadra QR Code</strong> per avviare la fotocamera.
+        Pronto per timbrare. Tocca <strong>Inquadra QR per timbrare</strong>.
       </div>
 
       <div class="info-box">
-        <div class="info-label">Ultimo QR letto</div>
+        <div class="info-label">Ultima timbratura / QR</div>
         <div id="ultimoQrVal" class="info-val">—</div>
       </div>
 
       <div class="info-box">
-        <div class="info-label">Ultimo aggiornamento</div>
+        <div class="info-label">Orario</div>
         <div id="ultimoOraVal" class="info-val">—</div>
+      </div>
+
+      <button id="btnToggleSettings" class="btn btn-link" type="button">
+        Impostazioni postazione / operatore
+      </button>
+
+      <div id="settingsPanel" class="settings-panel">
+        <label for="percorsoInput" class="field-label">Percorso su Firebase</label>
+        <input id="percorsoInput" class="input" type="text" value="timbrature/postazione1" />
+
+        <label for="operatoreInput" class="field-label">Operatore / Note (opzionale)</label>
+        <input id="operatoreInput" class="input" type="text" placeholder="Es. Marco o turno mattina" />
       </div>
     </section>
 
-    <section class="card">
+    <!-- SCHEDA 2: MOSTRA QR DA INQUADRARE -->
+    <section id="viewMostra" class="card view">
+      <label for="qrTestoInput" class="field-label">Codice / Testo del QR da mostrare</label>
+      <input id="qrTestoInput" class="input" type="text" value="POSTAZIONE-1" />
+
+      <button id="btnGeneraQR" class="btn btn-primary" type="button">
+        Aggiorna QR sullo schermo
+      </button>
+
+      <div class="qr-display-wrap">
+        <div id="qrcodeBox"></div>
+        <div id="qrCaption" class="qr-caption">POSTAZIONE-1</div>
+      </div>
+
       <p class="hint">
-        <strong>GPS in standby:</strong> nessuna posizione geografica viene richiesta o salvata. Per usare la fotocamera su GitHub Pages concedi il permesso fotocamera quando richiesto dal browser.
+        Usa <strong>Mostra QR</strong> su un tablet, PC o telefono fisso alla postazione (oppure stampalo), così chi apre <strong>Timbra (Fotocamera)</strong> ha un codice da inquadrare.
       </p>
     </section>
   </main>
@@ -275,9 +370,16 @@
   <script type="module">
     import { registraLetturaQR, ascoltaUltimaLetturaQR } from "./firebase-sync.js";
 
+    const tabTimbra = document.getElementById('tabTimbra');
+    const tabMostra = document.getElementById('tabMostra');
+    const viewTimbra = document.getElementById('viewTimbra');
+    const viewMostra = document.getElementById('viewMostra');
+
     const btnScanQR = document.getElementById('btnScanQR');
     const btnStopQR = document.getElementById('btnStopQR');
     const btnInstall = document.getElementById('btnInstall');
+    const btnToggleSettings = document.getElementById('btnToggleSettings');
+    const settingsPanel = document.getElementById('settingsPanel');
     const percorsoInput = document.getElementById('percorsoInput');
     const operatoreInput = document.getElementById('operatoreInput');
     const readerEl = document.getElementById('qr-reader');
@@ -285,10 +387,69 @@
     const ultimoQrVal = document.getElementById('ultimoQrVal');
     const ultimoOraVal = document.getElementById('ultimoOraVal');
 
+    const qrTestoInput = document.getElementById('qrTestoInput');
+    const btnGeneraQR = document.getElementById('btnGeneraQR');
+    const qrcodeBox = document.getElementById('qrcodeBox');
+    const qrCaption = document.getElementById('qrCaption');
+
     let html5QrCode = null;
     let isScanning = false;
     let deferredPrompt = null;
     let stopListener = null;
+
+    function disegnaQR() {
+      const testo = (qrTestoInput.value || 'POSTAZIONE-1').trim();
+      qrCaption.textContent = testo;
+      qrcodeBox.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(qrcodeBox, {
+          text: testo,
+          width: 210,
+          height: 210,
+          colorDark: '#0b1120',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+    }
+
+    disegnaQR();
+    btnGeneraQR.addEventListener('click', disegnaQR);
+    qrTestoInput.addEventListener('change', disegnaQR);
+
+    async function fermaFotocamera() {
+      if (html5QrCode && isScanning) {
+        try {
+          await html5QrCode.stop();
+          await html5QrCode.clear();
+        } catch (_) {}
+      }
+      isScanning = false;
+      readerEl.style.display = 'none';
+      btnStopQR.style.display = 'none';
+      btnScanQR.style.display = 'flex';
+    }
+
+    tabTimbra.addEventListener('click', () => {
+      tabTimbra.classList.add('active');
+      tabMostra.classList.remove('active');
+      viewTimbra.classList.add('active');
+      viewMostra.classList.remove('active');
+    });
+
+    tabMostra.addEventListener('click', async () => {
+      await fermaFotocamera();
+      tabMostra.classList.add('active');
+      tabTimbra.classList.remove('active');
+      viewMostra.classList.add('active');
+      viewTimbra.classList.remove('active');
+      disegnaQR();
+    });
+
+    btnToggleSettings.addEventListener('click', () => {
+      const open = settingsPanel.style.display === 'block';
+      settingsPanel.style.display = open ? 'none' : 'block';
+    });
 
     function mostraDati(dati) {
       if (!dati) return;
@@ -328,19 +489,6 @@
       btnInstall.style.display = 'none';
     });
 
-    async function fermaFotocamera() {
-      if (html5QrCode && isScanning) {
-        try {
-          await html5QrCode.stop();
-          await html5QrCode.clear();
-        } catch (_) {}
-      }
-      isScanning = false;
-      readerEl.style.display = 'none';
-      btnStopQR.style.display = 'none';
-      btnScanQR.style.display = 'flex';
-    }
-
     btnScanQR.addEventListener('click', async () => {
       if (isScanning) return;
 
@@ -354,7 +502,7 @@
       btnStopQR.style.display = 'flex';
       btnScanQR.style.display = 'none';
       statusBox.className = 'status';
-      statusBox.textContent = 'Avvio fotocamera per inquadrare il QR code...';
+      statusBox.textContent = 'Avvio fotocamera... inquadra il QR code.';
 
       html5QrCode = new Html5Qrcode('qr-reader');
 
@@ -368,13 +516,13 @@
             const operatore = (operatoreInput.value || '').trim();
 
             statusBox.className = 'status';
-            statusBox.textContent = `QR rilevato (${decodedText}), salvataggio su Firebase...`;
+            statusBox.textContent = `QR letto (${decodedText}), registrazione in corso...`;
 
             try {
               const salvato = await registraLetturaQR(percorso, decodedText, operatore);
               mostraDati(salvato);
               statusBox.className = 'status ok';
-              statusBox.textContent = `QR registrato su "${percorso}" (GPS in standby).`;
+              statusBox.textContent = `Timbratura registrata (${decodedText}).`;
             } catch (fbErr) {
               statusBox.className = 'status err';
               statusBox.textContent = 'Errore salvataggio Firebase: ' + fbErr.message;

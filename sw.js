@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pwa-qr-gestionepersonale-v4';
+const CACHE_NAME = 'pwa-qr-gestionepersonale-v6';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
