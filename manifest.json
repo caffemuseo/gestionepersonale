@@ -1,6 +1,6 @@
 {
-  "name": "Gestione Personale & GPS",
-  "short_name": "GPS Personale",
+  "name": "Gestione Personale & QR",
+  "short_name": "QR Personale",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

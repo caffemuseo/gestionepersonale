@@ -1,9 +1,8 @@
-const CACHE_NAME = 'pwa-gps-gestionepersonale-v3';
+const CACHE_NAME = 'pwa-qr-gestionepersonale-v4';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
-  './gps-pwa.js',
   './firebase-sync.js',
   './icon-192.png',
   './icon-512.png'

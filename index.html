@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Gestione Personale & GPS</title>
+  <title>Gestione Personale - Lettura QR</title>
 
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0b1120" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="GPS Personale" />
+  <meta name="apple-mobile-web-app-title" content="QR Personale" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
   <style>
     :root {
@@ -21,6 +23,7 @@
       --muted: #94a3b8;
       --accent: #38bdf8;
       --accent-2: #10b981;
+      --warn: #f59e0b;
       --danger: #f43f5e;
       --border: rgba(148, 163, 184, 0.16);
     }
@@ -77,6 +80,18 @@
       margin: 3px 0 0;
       font-size: 0.82rem;
       color: var(--muted);
+    }
+
+    .badge-standby {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.35);
     }
 
     .card {
@@ -137,6 +152,15 @@
       margin-top: 10px;
     }
 
+    #qr-reader {
+      width: 100%;
+      margin-top: 12px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #060a14;
+      display: none;
+    }
+
     .status {
       margin-top: 12px;
       padding: 12px 14px;
@@ -157,41 +181,25 @@
       border-left: 4px solid var(--danger);
     }
 
-    .coords-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+    .info-box {
       margin-top: 12px;
-    }
-
-    .coord-box {
       background: var(--card-2);
       border-radius: 12px;
-      padding: 12px;
+      padding: 12px 14px;
     }
 
-    .coord-label {
+    .info-label {
       font-size: 0.75rem;
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
 
-    .coord-val {
+    .info-val {
       margin-top: 4px;
-      font-size: 1.02rem;
+      font-size: 1rem;
       font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .map-link {
-      display: none;
-      margin-top: 12px;
-      text-align: center;
-      color: var(--accent);
-      font-weight: 600;
-      text-decoration: none;
-      font-size: 0.92rem;
+      word-break: break-word;
     }
 
     .hint {
@@ -207,99 +215,99 @@
     <header class="header">
       <img src="./icon-192.png" alt="Icona App" />
       <div>
-        <h1>Gestione Personale & GPS</h1>
-        <p>Firebase: gestionepersonale-aaf13</p>
+        <h1>Gestione Personale</h1>
+        <p>Modalità QR • Firebase: gestionepersonale-aaf13</p>
+        <span class="badge-standby">GPS in standby</span>
       </div>
     </header>
 
     <section class="card">
-      <label for="percorsoInput" class="field-label">Percorso / Etichetta su Firebase</label>
-      <input id="percorsoInput" class="input" type="text" value="gps/operatore1" />
+      <label for="percorsoInput" class="field-label">Percorso su Firebase</label>
+      <input id="percorsoInput" class="input" type="text" value="timbrature/postazione1" />
 
-      <button id="btnGpsSync" class="btn btn-primary" type="button">
-        Rileva GPS e invia a Firebase
+      <label for="operatoreInput" class="field-label">Operatore / Note (opzionale)</label>
+      <input id="operatoreInput" class="input" type="text" placeholder="Es. Marco o turno mattina" />
+
+      <button id="btnScanQR" class="btn btn-primary" type="button">
+        Inquadra QR Code
+      </button>
+
+      <button id="btnStopQR" class="btn btn-secondary" type="button" style="display: none;">
+        Chiudi fotocamera
       </button>
 
       <button id="btnInstall" class="btn btn-secondary" type="button" style="display: none;">
         Installa app sul telefono
       </button>
 
+      <div id="qr-reader"></div>
+
       <div id="statusBox" class="status">
-        Pronto. Tocca il pulsante per rilevare la posizione e sincronizzarla su Firebase.
+        GPS in standby. Tocca <strong>Inquadra QR Code</strong> per avviare la fotocamera.
       </div>
 
-      <div class="coords-grid">
-        <div class="coord-box">
-          <div class="coord-label">Latitudine</div>
-          <div id="latVal" class="coord-val">—</div>
-        </div>
-        <div class="coord-box">
-          <div class="coord-label">Longitudine</div>
-          <div id="lngVal" class="coord-val">—</div>
-        </div>
-        <div class="coord-box">
-          <div class="coord-label">Precisione</div>
-          <div id="accVal" class="coord-val">—</div>
-        </div>
-        <div class="coord-box">
-          <div class="coord-label">Aggiornato</div>
-          <div id="timeVal" class="coord-val">—</div>
-        </div>
+      <div class="info-box">
+        <div class="info-label">Ultimo QR letto</div>
+        <div id="ultimoQrVal" class="info-val">—</div>
       </div>
 
-      <a id="mapLink" class="map-link" href="#" target="_blank" rel="noopener noreferrer">
-        Apri posizione su Google Maps
-      </a>
+      <div class="info-box">
+        <div class="info-label">Ultimo aggiornamento</div>
+        <div id="ultimoOraVal" class="info-val">—</div>
+      </div>
     </section>
 
     <section class="card">
       <p class="hint">
-        Verifica su Firebase Console che sia attivo il <strong>Realtime Database</strong> e che l'URL coincida con quello in <code>firebase-sync.js</code>.
+        <strong>GPS in standby:</strong> nessuna posizione geografica viene richiesta o salvata. Per usare la fotocamera su GitHub Pages concedi il permesso fotocamera quando richiesto dal browser.
       </p>
     </section>
   </main>
 
-  <script src="./gps-pwa.js"></script>
-  <script type="module">
-    import { salvaUltimaPosizione, ascoltaUltimaPosizione } from "./firebase-sync.js";
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
 
-    const btnGpsSync = document.getElementById('btnGpsSync');
+  <script type="module">
+    import { registraLetturaQR, ascoltaUltimaLetturaQR } from "./firebase-sync.js";
+
+    const btnScanQR = document.getElementById('btnScanQR');
+    const btnStopQR = document.getElementById('btnStopQR');
     const btnInstall = document.getElementById('btnInstall');
     const percorsoInput = document.getElementById('percorsoInput');
+    const operatoreInput = document.getElementById('operatoreInput');
+    const readerEl = document.getElementById('qr-reader');
     const statusBox = document.getElementById('statusBox');
-    const latVal = document.getElementById('latVal');
-    const lngVal = document.getElementById('lngVal');
-    const accVal = document.getElementById('accVal');
-    const timeVal = document.getElementById('timeVal');
-    const mapLink = document.getElementById('mapLink');
+    const ultimoQrVal = document.getElementById('ultimoQrVal');
+    const ultimoOraVal = document.getElementById('ultimoOraVal');
 
+    let html5QrCode = null;
+    let isScanning = false;
     let deferredPrompt = null;
     let stopListener = null;
 
-    function aggiornaUI(pos) {
-      if (!pos || typeof pos.lat !== 'number' || typeof pos.lng !== 'number') return;
-      latVal.textContent = pos.lat.toFixed(6);
-      lngVal.textContent = pos.lng.toFixed(6);
-      accVal.textContent = pos.accuracy != null ? `${Math.round(pos.accuracy)} m` : '—';
-      timeVal.textContent = pos.timestamp
-        ? new Date(pos.timestamp).toLocaleTimeString('it-IT')
+    function mostraDati(dati) {
+      if (!dati) return;
+      ultimoQrVal.textContent = dati.qr || '—';
+      ultimoOraVal.textContent = dati.timestamp
+        ? new Date(dati.timestamp).toLocaleString('it-IT')
         : '—';
-      mapLink.href = `https://www.google.com/maps?q=${pos.lat},${pos.lng}`;
-      mapLink.style.display = 'block';
     }
 
     function avviaAscolto() {
       if (typeof stopListener === 'function') stopListener();
-      const percorso = (percorsoInput.value || 'gps/operatore1').trim();
-      stopListener = ascoltaUltimaPosizione(percorso, (dati, err) => {
+      const percorso = (percorsoInput.value || 'timbrature/postazione1').trim();
+      stopListener = ascoltaUltimaLetturaQR(percorso, (dati, err) => {
         if (err) {
           statusBox.className = 'status err';
           statusBox.textContent = 'Errore lettura Firebase: ' + err.message;
           return;
         }
-        if (dati) {
-          aggiornaUI(dati);
-        }
+        if (dati) mostraDati(dati);
       });
     }
 
@@ -320,30 +328,69 @@
       btnInstall.style.display = 'none';
     });
 
-    btnGpsSync.addEventListener('click', () => {
-      const percorso = (percorsoInput.value || 'gps/operatore1').trim();
-      statusBox.className = 'status';
-      statusBox.textContent = 'Ricerca GPS in corso...';
+    async function fermaFotocamera() {
+      if (html5QrCode && isScanning) {
+        try {
+          await html5QrCode.stop();
+          await html5QrCode.clear();
+        } catch (_) {}
+      }
+      isScanning = false;
+      readerEl.style.display = 'none';
+      btnStopQR.style.display = 'none';
+      btnScanQR.style.display = 'flex';
+    }
 
-      ottieniPosizioneGPS(
-        async (pos) => {
-          aggiornaUI(pos);
-          statusBox.textContent = 'GPS rilevato, invio a Firebase...';
-          try {
-            await salvaUltimaPosizione(percorso, pos);
-            statusBox.className = 'status ok';
-            statusBox.textContent = `Salvato su Firebase in "${percorso}" (e nello storico).`;
-          } catch (fbErr) {
-            statusBox.className = 'status err';
-            statusBox.textContent = 'GPS ok, ma errore salvataggio Firebase: ' + fbErr.message;
-          }
-        },
-        (gpsErr) => {
-          statusBox.className = 'status err';
-          statusBox.textContent = gpsErr.message;
-        }
-      );
+    btnScanQR.addEventListener('click', async () => {
+      if (isScanning) return;
+
+      if (typeof Html5Qrcode === 'undefined') {
+        statusBox.className = 'status err';
+        statusBox.textContent = 'Libreria QR non caricata: controlla la connessione internet.';
+        return;
+      }
+
+      readerEl.style.display = 'block';
+      btnStopQR.style.display = 'flex';
+      btnScanQR.style.display = 'none';
+      statusBox.className = 'status';
+      statusBox.textContent = 'Avvio fotocamera per inquadrare il QR code...';
+
+      html5QrCode = new Html5Qrcode('qr-reader');
+
+      try {
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 230, height: 230 } },
+          async (decodedText) => {
+            await fermaFotocamera();
+            const percorso = (percorsoInput.value || 'timbrature/postazione1').trim();
+            const operatore = (operatoreInput.value || '').trim();
+
+            statusBox.className = 'status';
+            statusBox.textContent = `QR rilevato (${decodedText}), salvataggio su Firebase...`;
+
+            try {
+              const salvato = await registraLetturaQR(percorso, decodedText, operatore);
+              mostraDati(salvato);
+              statusBox.className = 'status ok';
+              statusBox.textContent = `QR registrato su "${percorso}" (GPS in standby).`;
+            } catch (fbErr) {
+              statusBox.className = 'status err';
+              statusBox.textContent = 'Errore salvataggio Firebase: ' + fbErr.message;
+            }
+          },
+          () => {}
+        );
+        isScanning = true;
+      } catch (camErr) {
+        await fermaFotocamera();
+        statusBox.className = 'status err';
+        statusBox.textContent = 'Errore fotocamera: ' + (camErr.message || 'verifica permessi fotocamera.');
+      }
     });
+
+    btnStopQR.addEventListener('click', fermaFotocamera);
   </script>
 </body>
 </html>

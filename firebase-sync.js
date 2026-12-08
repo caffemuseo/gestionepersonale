@@ -7,8 +7,6 @@ import {
   onValue
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-// Configurazione progetto Firebase: gestionepersonale
-// Se il tuo Realtime Database ha un URL diverso, sostituisci databaseURL con quello mostrato nella console Firebase.
 export const firebaseConfig = {
   apiKey: "AIzaSyAtcAlogYmUJQMSZcmA2HkjICXiYPy248o",
   authDomain: "gestionepersonale-aaf13.firebaseapp.com",
@@ -22,12 +20,12 @@ export const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
-export async function salvaUltimaPosizione(percorso, datiGPS) {
+export async function registraLetturaQR(percorso, codiceQR, operatore = "") {
   const payload = {
-    lat: datiGPS.lat,
-    lng: datiGPS.lng,
-    accuracy: datiGPS.accuracy,
-    timestamp: datiGPS.timestamp,
+    qr: codiceQR,
+    operatore: operatore || "non_specificato",
+    gpsStato: "standby",
+    timestamp: Date.now(),
     aggiornatoAlle: new Date().toISOString()
   };
   await set(ref(db, percorso), payload);
@@ -35,7 +33,7 @@ export async function salvaUltimaPosizione(percorso, datiGPS) {
   return payload;
 }
 
-export function ascoltaUltimaPosizione(percorso, callback) {
+export function ascoltaUltimaLetturaQR(percorso, callback) {
   return onValue(
     ref(db, percorso),
     (snapshot) => {
