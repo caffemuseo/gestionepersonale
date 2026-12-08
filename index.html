@@ -89,7 +89,7 @@
       border: 0;
       border-radius: 16px;
       padding: 18px;
-      font-size: 1.05rem;
+      font-size: 1.1rem;
       font-weight: 800;
       cursor: pointer;
       display: flex;
@@ -112,22 +112,22 @@
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 15px 14px;
-      font-size: 1rem;
-      font-weight: 700;
-      border-radius: 16px;
-      margin-top: 10px;
-    }
-
-    .btn-annulla {
-      background: var(--card-2);
-      color: var(--text);
-      border: 1px solid var(--border);
       padding: 12px 14px;
       font-size: 0.9rem;
       font-weight: 700;
       border-radius: 12px;
       margin-top: 10px;
+    }
+
+    .btn-link {
+      background: transparent;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border-radius: 12px;
+      margin-top: 12px;
     }
 
     .qr-panel {
@@ -136,7 +136,7 @@
       background: #ffffff;
       color: #0f172a;
       border-radius: 18px;
-      padding: 16px;
+      padding: 20px 16px;
       text-align: center;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
     }
@@ -145,11 +145,42 @@
       display: block;
     }
 
+    .ok-badge {
+      display: inline-block;
+      background: #dcfce7;
+      color: #065f46;
+      border: 1px solid #10b981;
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    #qrCanvasWrap {
+      min-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 4px auto 12px;
+    }
+
+    #qrCanvasWrap canvas {
+      display: block;
+      margin: 0 auto;
+    }
+
+    .qr-code-text {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #0f172a;
+      word-break: break-word;
+    }
+
     .qr-sub {
-      margin-top: 8px;
-      font-size: 0.82rem;
-      color: #334155;
-      font-weight: 600;
+      margin-top: 4px;
+      font-size: 0.78rem;
+      color: #475569;
     }
 
     .status {
@@ -193,6 +224,13 @@
       word-break: break-word;
     }
 
+    .settings-panel {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
     .field-label {
       display: block;
       font-size: 0.75rem;
@@ -212,273 +250,123 @@
       font-size: 0.92rem;
       margin-bottom: 12px;
     }
-
-    video {
-      width: 100%;
-      max-height: 320px;
-      object-fit: cover;
-      border-radius: 12px;
-      background: #000;
-    }
-
-    .btn:disabled {
-      opacity: 0.5;
-    }
+  
+    video { width: 100%; border-radius: 12px; background: #000; }
+    .btn:disabled { opacity: .5; }
   </style>
 </head>
 <body>
   <main class="app">
     <header class="header">
       <img src="./icon-192.png" alt="" />
-      <div>
-        <h1>Area Operatore · Timbratura</h1>
-        <p id="subHeader">Scegli il tuo nome, inserisci il PIN e tocca Entrata o Uscita per leggere il QR</p>
-      </div>
+      <div><h1>Timbratura Turno</h1><p>Scegli il tuo nome, inserisci il PIN e inquadra il QR del bar</p></div>
     </header>
-
     <section class="card">
       <label class="field-label" for="op">Operatore</label>
       <select id="op" class="input"></select>
       <input id="nuovoNome" class="input" placeholder="Il tuo nome" autocomplete="off" style="display:none" />
-
       <label class="field-label" for="pin">PIN personale (4-6 cifre)</label>
       <input id="pin" class="input" type="password" inputmode="numeric" maxlength="6" autocomplete="off" />
-
-      <button id="bIn" class="btn btn-timbra" type="button">ENTRATA · LEGGI QR</button>
-      <button id="bOut" class="btn btn-secondary" type="button">USCITA · LEGGI QR</button>
-
+      <button id="bIn" class="btn btn-timbra" type="button">ENTRATA</button>
+      <button id="bOut" class="btn btn-secondary" type="button" style="font-size:1.1rem;padding:18px;border-radius:16px">USCITA</button>
       <div id="scan" class="qr-panel">
-        <video id="video" playsinline autoplay muted></video>
-        <div id="scanMsg" class="qr-sub">Inquadra il QR del bar per confermare la timbratura...</div>
-        <button id="bAnnulla" class="btn btn-annulla" type="button">Annulla</button>
+        <video id="video" playsinline muted></video>
+        <div class="qr-sub" style="margin-top:10px">Inquadra il QR del bar (la fotocamera non salva nessuna foto)</div>
+        <button id="bAnnulla" class="btn btn-secondary" type="button">Annulla</button>
       </div>
-
-      <div id="statusBox" class="status">Scegli il nome, scrivi il PIN e tocca ENTRATA o USCITA per aprire la fotocamera.</div>
-
-      <div class="info-box">
-        <div class="info-label">Ultima timbratura (su questo telefono)</div>
-        <div id="ultima" class="info-val">—</div>
-      </div>
-
-      <button id="btnInstall" class="btn btn-annulla" type="button" style="display:none">Installa app sul telefono</button>
+      <div id="statusBox" class="status">Scegli il nome, scrivi il PIN e tocca ENTRATA o USCITA.</div>
+      <div class="info-box"><div class="info-label">Ultima timbratura (su questo telefono)</div><div id="ultima" class="info-val">—</div></div>
+      <button id="btnInstall" class="btn btn-secondary" type="button" style="display:none">Installa app sul telefono</button>
     </section>
   </main>
-
   <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
-    }
+    if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
   </script>
-
   <script type="module">
-    import { auth, db, ref, update, push, onValue, serverTimestamp, signInAnonymously, onAuthStateChanged } from "./firebase-sync.js";
+import { auth, db, ref, update, push, onValue, serverTimestamp, signInAnonymously, onAuthStateChanged } from "./firebase-sync.js";
+const $ = id => document.getElementById(id), L = localStorage;
+const dev = L.dev || (L.dev = crypto.randomUUID());
+const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+const slug = n => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+const stato = (t, c = '') => { $('statusBox').className = 'status ' + c; $('statusBox').textContent = t; };
+const conTimeout = p => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 10000))]);
+const carica = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+const mk = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; };
 
-    const $ = id => document.getElementById(id);
-    const L = localStorage;
-    const dev = L.dev || (L.dev = crypto.randomUUID());
-    const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
-    const slug = n => n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
-    const stato = (t, c = '') => { $('statusBox').className = 'status ' + c; $('statusBox').textContent = t; };
-    const conTimeout = p => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 10000))]);
-    const carica = src => new Promise((ok, ko) => {
-      if (document.querySelector(`script[src="${src}"]`)) return ok();
-      const s = document.createElement('script');
-      s.src = src;
-      s.onload = ok;
-      s.onerror = ko;
-      document.head.appendChild(s);
-    });
-    const mk = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; };
+let nomi = {};
+const mostra = () => { $('nuovoNome').style.display = $('op').value === '__new' ? 'block' : 'none'; };
+function fill(snap) {
+  nomi = snap.val() || {};
+  const s = $('op'), cur = s.value;
+  s.replaceChildren(mk('', 'Scegli il tuo nome'), ...Object.entries(nomi).map(([i, n]) => mk(i, n)), mk('__new', '➕ Primo accesso: nuovo operatore'));
+  s.value = cur === '__new' ? '__new' : (nomi[cur] ? cur : (nomi[L.op] ? L.op : ''));
+  mostra();
+}
+$('op').addEventListener('change', mostra);
+$('ultima').textContent = L.ultima || '—';
 
-    let nomi = {};
-    const mostra = () => {
-      $('nuovoNome').style.display = $('op').value === '__new' ? 'block' : 'none';
-      const sel = $('op').value;
-      $('subHeader').textContent = (sel && sel !== '__new' && nomi[sel])
-        ? `Operatore: ${nomi[sel]} · Tocca Entrata o Uscita per leggere il QR`
-        : 'Scegli il tuo nome, inserisci il PIN e tocca Entrata o Uscita per leggere il QR';
-    };
+onAuthStateChanged(auth, u => {
+  if (!u) return signInAnonymously(auth).catch(e => stato('Accesso non riuscito: ' + e.message, 'err'));
+  onValue(ref(db, 'nomi'), fill, e => stato('Errore lettura elenco: ' + e.message, 'err'));
+});
 
-    function fill(snap) {
-      nomi = snap.val() || {};
-      const s = $('op'), cur = s.value;
-      s.replaceChildren(
-        mk('', 'Scegli il tuo nome'),
-        ...Object.entries(nomi).map(([i, n]) => mk(i, n)),
-        mk('__new', '➕ Primo accesso: nuovo operatore')
-      );
-      s.value = cur === '__new' ? '__new' : (nomi[cur] ? cur : (nomi[L.op] ? L.op : ''));
-      mostra();
-    }
-
-    $('op').addEventListener('change', mostra);
-    $('ultima').textContent = L.ultima || '—';
-
-    onAuthStateChanged(auth, u => {
-      if (!u) return signInAnonymously(auth).catch(e => stato('Accesso non riuscito: ' + e.message, 'err'));
-      onValue(ref(db, 'nomi'), fill, e => stato('Errore lettura elenco: ' + e.message, 'err'));
-    });
-
-    async function caricaJsQR() {
-      const fonti = [
-        'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
-        'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'
-      ];
-      for (const src of fonti) {
-        try {
-          await carica(src);
-          if (typeof window.jsQR === 'function') return true;
-        } catch {}
-      }
-      return false;
-    }
-
-    async function leggiQR(azioneLabel) {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Fotocamera non disponibile su questo browser o connessione non HTTPS.');
-      }
-
-      const video = $('video');
-      let stop = false;
-      let stream = null;
-      $('scanMsg').textContent = `Inquadra il QR del bar per ${azioneLabel}...`;
-      $('scan').classList.add('show');
-
-      return new Promise(async (res, rej) => {
-        const fine = (f, v) => {
-          stop = true;
-          if (stream) stream.getTracks().forEach(t => t.stop());
-          video.srcObject = null;
-          $('scan').classList.remove('show');
-          f(v);
-        };
-
-        $('bAnnulla').onclick = () => fine(rej, new Error('Timbratura annullata.'));
-
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-            audio: false
-          });
-        } catch {
-          return fine(rej, new Error('Permesso fotocamera negato o non disponibile.'));
-        }
-
-        video.srcObject = stream;
-        try { await video.play(); } catch {}
-
-        let bd = null;
-        if ('BarcodeDetector' in window) {
-          try { bd = new BarcodeDetector({ formats: ['qr_code'] }); } catch { bd = null; }
-        }
-
-        const hasJsQR = await caricaJsQR();
-        if (!bd && !hasJsQR) {
-          return fine(rej, new Error('Lettore QR non disponibile: controlla la connessione internet.'));
-        }
-
-        const cv = document.createElement('canvas');
-        const cx = cv.getContext('2d', { willReadFrequently: true });
-
-        const loop = async () => {
-          if (stop) return;
-          let txt = '';
-          try {
-            if (bd && video.readyState >= 2) {
-              const codes = await bd.detect(video);
-              if (codes && codes[0] && codes[0].rawValue) txt = codes[0].rawValue.trim();
-            }
-            if (!txt && hasJsQR && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
-              cv.width = video.videoWidth;
-              cv.height = video.videoHeight;
-              cx.drawImage(video, 0, 0, cv.width, cv.height);
-              const img = cx.getImageData(0, 0, cv.width, cv.height);
-              const q = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' });
-              if (q && q.data) txt = q.data.trim();
-            }
-          } catch {}
-
-          if (txt.startsWith('CMQR1|')) {
-            return fine(res, txt.slice(6));
-          } else if (txt) {
-            $('scanMsg').textContent = 'QR rilevato ma non valido per il bar. Riprova...';
-          }
-
-          setTimeout(loop, 140);
-        };
-
-        loop();
-      });
-    }
-
-    async function timbra(tipo) {
-      const sel = $('op').value;
-      const pin = $('pin').value;
-      const nuovo = sel === '__new';
-
-      if (!sel) return stato('Scegli il tuo nome dalla lista.', 'err');
-      if (!/^\d{4,6}$/.test(pin)) return stato('Il PIN deve avere 4-6 cifre.', 'err');
-
-      const nome = nuovo ? $('nuovoNome').value.trim() : nomi[sel];
-      const id = nuovo ? slug(nome) : sel;
-      if (!id || id.length < 2) return stato('Scrivi il tuo nome.', 'err');
-
-      $('bIn').disabled = $('bOut').disabled = true;
+async function leggiQR() {
+  const video = $('video'); let stop = false, stream;
+  $('scan').classList.add('show');
+  return new Promise(async (res, rej) => {
+    const fine = (f, v) => { stop = true; stream && stream.getTracks().forEach(t => t.stop()); $('scan').classList.remove('show'); f(v); };
+    $('bAnnulla').onclick = () => fine(rej, new Error('Timbratura annullata.'));
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); }
+    catch { return fine(rej, new Error('Serve il permesso della fotocamera per leggere il QR (non viene salvata nessuna foto).')); }
+    video.srcObject = stream; await video.play();
+    const bd = 'BarcodeDetector' in window ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+    if (!bd) { try { await carica('./jsQR.js'); } catch { try { await carica('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'); } catch { return fine(rej, new Error('Lettore QR non disponibile: serve connessione.')); } } }
+    const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+    const loop = async () => {
+      if (stop) return;
+      let txt = '';
       try {
-        const token = await leggiQR(tipo === 'entrata' ? 'ENTRATA' : 'USCITA');
-        stato('QR letto, registrazione timbratura in corso...');
-        const pinHash = await sha(`CM|${id}|${pin}`);
-
-        if (nuovo) {
-          try {
-            await conTimeout(update(ref(db), {
-              [`operatori/${id}`]: { nome, pinHash, device: dev },
-              [`nomi/${id}`]: nome
-            }));
-          } catch (e) {
-            throw new Error(e.message === 'timeout' ? 'Connessione assente: riprova.' : 'Questo nome risulta già registrato: sceglilo dalla lista.');
-          }
-          L.op = id;
-        }
-
-        try {
-          await conTimeout(push(ref(db, `timbrature/${id}`), {
-            tipo,
-            token,
-            pinHash,
-            device: dev,
-            ts: serverTimestamp()
-          }));
-        } catch (e) {
-          throw new Error(e.message === 'timeout' ? 'Connessione assente: riprova.' : 'Timbratura rifiutata: QR scaduto, PIN errato o telefono diverso da quello registrato.');
-        }
-
-        L.ultima = `${tipo.toUpperCase()} · ${new Date().toLocaleString('it-IT')}`;
-        $('ultima').textContent = L.ultima;
-        stato(`${tipo === 'entrata' ? 'Entrata' : 'Uscita'} registrata. Ciao ${nome}!`, 'ok');
-        $('pin').value = '';
-      } catch (e) {
-        stato(e.message, 'err');
-      }
-      $('bIn').disabled = $('bOut').disabled = false;
-    }
-
-    $('bIn').onclick = () => timbra('entrata');
-    $('bOut').onclick = () => timbra('uscita');
-
-    let dp = null;
-    window.addEventListener('beforeinstallprompt', e => {
-      e.preventDefault();
-      dp = e;
-      $('btnInstall').style.display = 'flex';
-    });
-    $('btnInstall').onclick = async () => {
-      if (!dp) return;
-      dp.prompt();
-      await dp.userChoice;
-      dp = null;
-      $('btnInstall').style.display = 'none';
+        if (bd) { const r = await bd.detect(video); txt = r[0] ? r[0].rawValue : ''; }
+        else if (video.videoWidth) { cv.width = video.videoWidth; cv.height = video.videoHeight; cx.drawImage(video, 0, 0); const d = cx.getImageData(0, 0, cv.width, cv.height); const q = jsQR(d.data, d.width, d.height); txt = q ? q.data : ''; }
+      } catch {}
+      if (txt.startsWith('CMQR1|')) return fine(res, txt.slice(6));
+      setTimeout(loop, 150);
     };
+    loop();
+  });
+}
+
+async function timbra(tipo) {
+  const sel = $('op').value, pin = $('pin').value, nuovo = sel === '__new';
+  if (!sel) return stato('Scegli il tuo nome dalla lista.', 'err');
+  if (!/^\d{4,6}$/.test(pin)) return stato('Il PIN deve avere 4-6 cifre.', 'err');
+  const nome = nuovo ? $('nuovoNome').value.trim() : nomi[sel], id = nuovo ? slug(nome) : sel;
+  if (!id || id.length < 2) return stato('Scrivi il tuo nome.', 'err');
+  $('bIn').disabled = $('bOut').disabled = true;
+  try {
+    const token = await leggiQR();
+    stato('Registrazione in corso...');
+    const pinHash = await sha(`CM|${id}|${pin}`);
+    if (nuovo) {
+      try { await conTimeout(update(ref(db), { [`operatori/${id}`]: { nome, pinHash, device: dev }, [`nomi/${id}`]: nome })); }
+      catch (e) { throw new Error(e.message === 'timeout' ? 'Connessione assente: riprova.' : 'Questo nome risulta già registrato: sceglilo dalla lista.'); }
+      L.op = id;
+    }
+    try { await conTimeout(push(ref(db, `timbrature/${id}`), { tipo, token, pinHash, device: dev, ts: serverTimestamp() })); }
+    catch (e) { throw new Error(e.message === 'timeout' ? 'Connessione assente: riprova.' : 'Timbratura rifiutata: QR scaduto, PIN errato o telefono diverso da quello registrato. Riprova.'); }
+    L.ultima = `${tipo.toUpperCase()} · ${new Date().toLocaleString('it-IT')}`;
+    $('ultima').textContent = L.ultima;
+    stato(`${tipo === 'entrata' ? 'Entrata' : 'Uscita'} registrata. Ciao ${nome}!`, 'ok');
+    $('pin').value = '';
+  } catch (e) { stato(e.message, 'err'); }
+  $('bIn').disabled = $('bOut').disabled = false;
+}
+$('bIn').onclick = () => timbra('entrata');
+$('bOut').onclick = () => timbra('uscita');
+
+let dp = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); dp = e; $('btnInstall').style.display = 'flex'; });
+$('btnInstall').onclick = async () => { if (!dp) return; dp.prompt(); await dp.userChoice; dp = null; $('btnInstall').style.display = 'none'; };
   </script>
 </body>
 </html>
