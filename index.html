@@ -947,6 +947,7 @@
           <input type="month" id="reportMonth" style="width:auto;" onchange="renderReport()" />
         </div>
         <button class="btn btn-success" onclick="exportCSV()">📥 Scarica CSV per Consulente / Excel</button>
+        <button class="btn btn-outline" onclick="printReportPdf()">🖨️ Stampa / PDF</button>
       </div>
 
       <div class="kpi-grid" id="reportKpis"></div>
@@ -969,6 +970,7 @@
           <tbody id="reportTableBody"></tbody>
         </table>
       </div>
+      <div id="reportExtra"></div>
     </section>
 
     <!-- ==================== SEZIONE 4: GESTIONE STAFF ==================== -->
@@ -1162,6 +1164,12 @@
         </p>
 
         <div class="demand-cal-grid" id="demandCalendarGrid"></div>
+      </div>
+
+      <div class="gen-section">
+        <h4><span>4. Eccezioni per data (chiusure, eventi, ponti)</span></h4>
+        <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">Per una data precisa puoi indicare chiuso oppure un fabbisogno diverso dal solito. Vale anche nella generazione del mese.</p>
+        <div id="dateOverridesBox"></div>
       </div>
 
       <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px; flex-wrap:wrap;">
@@ -1435,6 +1443,10 @@
         <div>
           <label>PIN Marcatempo (4 cifre)</label>
           <input type="text" id="empPin" maxlength="6" inputmode="numeric" placeholder="es. 123456" />
+        </div>
+        <div>
+          <label>Ferie / permessi spettanti all'anno (giorni, facoltativo)</label>
+          <input type="number" id="empFerieAnnue" min="0" max="60" placeholder="es. 26" />
         </div>
         <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:10px;">
           <label style="display:flex; align-items:center; gap:8px; margin:0; text-transform:none; font-size:0.9rem; color:#fff;">
@@ -2816,6 +2828,7 @@
       toggleGenF2AndCalendar();
       renderGenEmployeesPicker();
       renderDemandCalendar();
+      renderDateOverrides();
       document.getElementById('scheduleAlertBox').style.display = 'none';
       document.getElementById('autoGenModal').classList.add('open');
     }
@@ -3141,7 +3154,7 @@
         let totalNeed = 0;
         dateISOs.forEach(iso => {
           const di = (new Date(iso + 'T00:00:00').getDay() + 6) % 7;
-          const dm = state.weeklyDemand[di];
+          const dm = getDemandFor(iso, di);
           if (!dm || dm.closed) return;
           [dm.f1, enableF2 ? dm.f2 : {}, dm.boost && dm.boost.enabled ? dm.boost.roles : {}].forEach(map => {
             Object.entries(map || {}).forEach(([r, n]) => { if (staffRoles.has(String(r).toLowerCase())) totalNeed += Number(n) || 0; });
@@ -3155,6 +3168,7 @@
 
       beginDraft('generazione turni');
       const tracker = {};
+      const lastEndAbs = {}; // fine ultimo turno (minuti assoluti) per il riposo minimo di 11 ore
       pool.forEach(emp => { tracker[emp.id] = { assignedHours: 0, assignedDays: 0, splitCount: 0, workedYesterdayNight: false }; });
 
       // i limiti (ore contratto, giorni max, spezzati) sono SETTIMANALI: il tracker riparte ogni lunedì
@@ -3187,13 +3201,14 @@
         const dObj = new Date(dateISO + 'T00:00:00');
         const d = dObj.getDay() === 0 ? 6 : dObj.getDay() - 1; // 0=Lun
         if (di === 0 || d === 0) resetWeekTracker(dateISO);
-        const dem = state.weeklyDemand[d] || getDefaultWeeklyDemand()[d];
+        const dem = getDemandFor(dateISO, d) || getDefaultWeeklyDemand()[d];
         const dayRoles = getActiveRolesInStaff();
         const boost = (dem && dem.boost) ? dem.boost : { enabled: false, start: '10:00', end: '14:00', roles: {} };
         const boostHours = (boost.enabled ? calcDurationHours(boost.start, boost.end) : 0);
 
         const assignedToday = {};
         pool.forEach(emp => assignedToday[emp.id] = { P: false, C: false, B: false });
+        if (di === 0) pool.forEach(emp => { const ps = state.shifts[`${emp.id}_${formatDateISO(addDays(dObj, -1))}`]; if (ps && ps.type === 'work') { const e = shiftEndAbs(formatDateISO(addDays(dObj, -1)), ps); if (e) lastEndAbs[emp.id] = e; } });
 
         // preserve existing assignments when overwrite=no (and also mark protected absences)
         pool.forEach(emp => {
@@ -3248,9 +3263,11 @@
                 }
 
                 if (slotType === 'P' && t.workedYesterdayNight) return false;
+                const slotStart = slotType === 'P' ? f1Start : (slotType === 'C' ? f2Start : boost.start);
+                if (!alreadyWorkingToday && lastEndAbs[emp.id] && slotStart && (restDayAbs(dateISO) + restToMin(slotStart) - lastEndAbs[emp.id]) < 660) return false; // riposo minimo 11 ore
 
                 const addH = slotType === 'P' ? f1Hours : (slotType === 'C' ? f2Hours : boostHours);
-                if (t.assignedHours + addH > Number(emp.contract || 0) + 0.01) return false;
+                if (t.assignedHours + addH > Math.min(Number(emp.contract || 0), 48) + 0.01) return false; // mai oltre 48 ore settimanali
 
                 return true;
               })
@@ -3349,6 +3366,7 @@
         // update workedYesterdayNight for next day
         pool.forEach(emp => {
           const s = state.shifts[`${emp.id}_${dateISO}`];
+          if (s && s.type === 'work') { const e = shiftEndAbs(dateISO, s); if (e) lastEndAbs[emp.id] = e; }
           tracker[emp.id].workedYesterdayNight = !!(s && s.type === 'work' && ((s.s1Start === f2Start && s.s1End === f2End) || (s.s2Start === f2Start && s.s2End === f2End)));
         });
       }
@@ -3372,7 +3390,7 @@
        ========================================================================== */
     function getDayCoverageStats(dayIdx, dateISO) {
       ensureDemandLoaded();
-      const dem = state.weeklyDemand[dayIdx];
+      const dem = getDemandFor(dateISO, dayIdx);
       const enableF2 = !!state.demandConfig?.enableF2;
       const boost = dem.boost || { enabled: false, start: '10:00', end: '14:00', roles: {} };
       const roles = getActiveRolesInStaff();
@@ -3677,6 +3695,128 @@
         el.textContent = pendingCount;
         el.classList.toggle('visible', pendingCount > 0);
       });
+    }
+
+    /* ===== FABBISOGNO PER DATA, RIPOSO, ANOMALIE, SALDI ===== */
+    const restToMin = t => { const [h, m] = String(t || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+    const restDayAbs = iso => Math.floor(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 60000);
+    function shiftEndAbs(iso, sh) {
+      const two = sh.s2Start && sh.s2End;
+      const st = two ? sh.s2Start : sh.s1Start, en = two ? sh.s2End : sh.s1End;
+      if (!en || !st) return null;
+      let e = restDayAbs(iso) + restToMin(en);
+      if (restToMin(en) <= restToMin(st)) e += 1440; // turno che finisce dopo la mezzanotte
+      return e;
+    }
+    function getDemandFor(dateISO, dayIdx) {
+      ensureDemandLoaded();
+      const base = state.weeklyDemand[dayIdx];
+      const o = state.dateDemand && state.dateDemand[dateISO];
+      if (!o) return base;
+      if (o.closed) return { ...base, closed: true };
+      return { closed: false, f1: o.f1 || base.f1, f2: o.f2 || base.f2, boost: o.boost || base.boost };
+    }
+    function renderDateOverrides() {
+      const box = document.getElementById('dateOverridesBox'); if (!box) return;
+      const roles = getActiveRolesInStaff();
+      const list = Object.entries(state.dateDemand || {}).sort();
+      const inp = (cls, r) => `<input type="number" min="0" max="15" value="0" class="${cls}" data-role="${escapeHtml(r)}" style="width:64px" />`;
+      box.innerHTML = `
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
+          <input type="date" id="ovDate" style="width:auto" />
+          <label style="display:flex; align-items:center; gap:6px; margin:0; text-transform:none;"><input type="checkbox" id="ovClosed" onchange="document.getElementById('ovRoles').style.display = this.checked ? 'none' : 'block'" /> Giorno di chiusura</label>
+        </div>
+        <div id="ovRoles" style="display:block">
+          ${roles.map(r => `<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:4px;"><b style="min-width:110px">${escapeHtml(r)}</b>
+            <span>1ª fascia ${inp('ovF1', r)}</span><span>2ª fascia ${inp('ovF2', r)}</span><span>Rinforzo ${inp('ovB', r)}</span></div>`).join('')}
+          <div style="display:flex; gap:8px; align-items:center; margin-top:6px;">Orario rinforzo <input type="time" id="ovBStart" value="10:00" style="width:auto" /> <input type="time" id="ovBEnd" value="14:00" style="width:auto" /></div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" style="margin-top:8px" onclick="addDateOverride()">➕ Salva eccezione per questa data</button>
+        <div style="margin-top:10px">${list.length ? list.map(([d, o]) => `<div style="display:flex; gap:8px; align-items:center; padding:4px 0; border-bottom:1px solid var(--border);"><b>${fmtItDate(d)}</b> <span style="color:var(--text-muted); flex:1">${o.closed ? 'Chiuso' : 'Fabbisogno personalizzato'}</span><button class="btn btn-outline btn-sm" onclick="removeDateOverride('${d}')">✖</button></div>`).join('') : '<div style="color:var(--text-muted); font-size:0.82rem;">Nessuna eccezione impostata.</div>'}</div>`;
+    }
+    function addDateOverride() {
+      const d = document.getElementById('ovDate').value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return alert('Scegli la data.');
+      state.dateDemand = state.dateDemand || {};
+      if (document.getElementById('ovClosed').checked) state.dateDemand[d] = { closed: true };
+      else {
+        const read = cls => { const o = {}; document.querySelectorAll('.' + cls).forEach(i => { o[i.dataset.role] = Math.max(0, Number(i.value) || 0); }); return o; };
+        const b = read('ovB'), any = Object.values(b).some(v => v > 0);
+        state.dateDemand[d] = { closed: false, f1: read('ovF1'), f2: read('ovF2'), boost: { enabled: any, start: document.getElementById('ovBStart').value || '10:00', end: document.getElementById('ovBEnd').value || '14:00', roles: b } };
+      }
+      saveState(); renderDateOverrides(); showToast('Eccezione salvata per il ' + fmtItDate(d));
+    }
+    function removeDateOverride(d) { if (state.dateDemand) delete state.dateDemand[d]; saveState(); renderDateOverrides(); }
+
+    function getPunchAnomalies(ym, tol) {
+      const out = [], todayISO = formatDateISO(new Date()), nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+      const mins = ts => { const d = new Date(ts); return d.getHours() * 60 + d.getMinutes(); };
+      state.employees.forEach(emp => {
+        const pun = (state.punches || []).filter(p => p.empId === emp.id && ymLocal(p.timestamp) === ym).sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+        const days = new Set();
+        Object.keys(state.shifts).forEach(k => { if (k.startsWith(emp.id + '_' + ym) && state.shifts[k].type === 'work') days.add(k.slice(emp.id.length + 1)); });
+        days.forEach(day => {
+          if (day > todayISO) return;
+          const sh = state.shifts[`${emp.id}_${day}`], st = sh.s1Start, en = sh.s2End || sh.s1End;
+          if (!st || !en || restToMin(en) <= restToMin(st)) return;
+          const dp = pun.filter(p => dLocal(p.timestamp) === day);
+          const inP = dp.find(p => p.type === 'IN'), last = dp[dp.length - 1];
+          if (!dp.length) { if (day < todayISO || nowMin > restToMin(en)) out.push({ emp, day, txt: 'Nessuna timbratura (turno ' + st + '-' + en + ')' }); return; }
+          if (inP && mins(inP.timestamp) - restToMin(st) > tol) out.push({ emp, day, txt: 'Ritardo di ' + (mins(inP.timestamp) - restToMin(st)) + ' min' });
+          if (last && last.type === 'IN') { if (day < todayISO) out.push({ emp, day, txt: 'Uscita non timbrata' }); }
+          else if (last && restToMin(en) - mins(last.timestamp) > tol) out.push({ emp, day, txt: 'Uscita anticipata di ' + (restToMin(en) - mins(last.timestamp)) + ' min' });
+        });
+        pun.forEach(p => { const day = dLocal(p.timestamp); if (!days.has(day) && p.type === 'IN') out.push({ emp, day, txt: 'Timbrato senza un turno in programma' }); });
+      });
+      return out.sort((a, b) => a.day.localeCompare(b.day));
+    }
+    function getBalances(ym) {
+      const year = ym.slice(0, 4), todayISO = formatDateISO(new Date());
+      const endISO = ym + '-31', lim = endISO < todayISO ? endISO : todayISO;
+      const statsByMonth = [];
+      for (let m = 1; m <= Number(ym.slice(5, 7)); m++) statsByMonth.push(getMonthlyStats(year + '-' + String(m).padStart(2, '0')));
+      return state.employees.map(emp => {
+        let planned = 0, actual = 0, ferie = 0;
+        Object.keys(state.shifts).forEach(k => {
+          if (!k.startsWith(emp.id + '_' + year)) return;
+          const day = k.slice(emp.id.length + 1), sh = state.shifts[k];
+          if (sh.type === 'work' && day <= lim) planned += getShiftHours(sh);
+          if (sh.type === 'ferie') ferie++;
+        });
+        statsByMonth.forEach(arr => { const x = arr.find(a => a.emp.id === emp.id); if (x) actual += x.actualHours; });
+        return { emp, planned, actual, saldo: actual - planned, ferie, spettanti: emp.ferieAnnue === '' || emp.ferieAnnue == null ? null : Number(emp.ferieAnnue) };
+      }).filter(b => !b.emp.terminated || b.planned || b.actual);
+    }
+    function renderReportExtra(ym) {
+      const box = document.getElementById('reportExtra'); if (!box) return;
+      const tol = Number(state.punchTolMin ?? 10);
+      const an = getPunchAnomalies(ym, tol), bal = getBalances(ym);
+      const fh = n => (n >= 0 ? '+' : '−') + formatHours(Math.abs(n));
+      box.innerHTML = `
+        <div class="card" style="overflow-x:auto; margin-bottom:20px;">
+          <h3 style="margin-bottom:6px; font-size:1.05rem;">⏱️ Turno previsto vs timbrature (anomalie del mese)</h3>
+          <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px; font-size:0.85rem; color:var(--text-muted);">Tolleranza <input type="number" min="0" max="60" value="${tol}" style="width:70px" onchange="state.punchTolMin = Number(this.value) || 0; saveState();" /> minuti</div>
+          <table class="data-table"><thead><tr><th>Data</th><th>Dipendente</th><th>Anomalia</th></tr></thead><tbody>
+          ${an.length ? an.map(a => `<tr class="${a.emp.terminated ? 'emp-terminated' : ''}"><td>${fmtItDate(a.day)}</td><td><b>${escapeHtml(a.emp.name)}</b></td><td>${a.txt}</td></tr>`).join('') : '<tr><td colspan="3" style="color:var(--text-muted)">Nessuna anomalia: timbrature in linea con i turni.</td></tr>'}
+          </tbody></table>
+        </div>
+        <div class="card" style="overflow-x:auto; margin-bottom:20px;">
+          <h3 style="margin-bottom:6px; font-size:1.05rem;">⚖️ Saldo ore e ferie residue (da gennaio ${ym.slice(0, 4)})</h3>
+          <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:10px;">Saldo = ore timbrate − ore pianificate fino a oggi. Le ferie spettanti si impostano nella scheda del dipendente.</div>
+          <table class="data-table"><thead><tr><th>Dipendente</th><th>Pianificate</th><th>Timbrate</th><th>Saldo ore</th><th>Ferie/perm. godute</th><th>Spettanti</th><th>Residue</th></tr></thead><tbody>
+          ${bal.map(b => `<tr class="${b.emp.terminated ? 'emp-terminated' : ''}"><td><b>${escapeHtml(b.emp.name)}</b></td><td>${formatHours(b.planned)}</td><td>${formatHours(b.actual)}</td><td style="font-weight:700; color:${b.saldo < 0 ? '#fca5a5' : '#6ee7b7'}">${fh(b.saldo)}</td><td>${b.ferie} gg</td><td>${b.spettanti == null ? '—' : b.spettanti + ' gg'}</td><td>${b.spettanti == null ? '—' : (b.spettanti - b.ferie) + ' gg'}</td></tr>`).join('')}
+          </tbody></table>
+        </div>`;
+    }
+    function printReportPdf() {
+      const ym = document.getElementById('reportMonth').value; if (!ym) return;
+      renderReportExtra(ym);
+      const tbl = document.querySelector('#tab-report .data-table').outerHTML;
+      const extra = (document.getElementById('reportExtra') || {}).innerHTML || '';
+      const w = window.open('', '_blank');
+      if (!w) return alert('Consenti i pop-up per aprire la stampa.');
+      w.document.write('<html><head><meta charset="utf-8"><title>Report ' + ym + '</title><style>body{font-family:system-ui,sans-serif;padding:20px;color:#111}table{border-collapse:collapse;width:100%;margin-bottom:18px;font-size:12px}th,td{border:1px solid #bbb;padding:5px 8px;text-align:left}th{background:#eee}h2,h3{margin:14px 0 6px}input,button{display:none}.card{margin:0}</style></head><body><h2>Report personale — ' + ym + '</h2>' + tbl + extra.replace(/<div style="display:flex; gap:8px; align-items:center; margin-bottom:10px[^>]*>.*?<\/div>/s, '') + '</body></html>');
+      w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
     }
 
     /* ===== BOZZA / PUBBLICA / ANNULLA / BACKUP ===== */
@@ -4893,6 +5033,7 @@
     function renderReport() {
       const ym = document.getElementById('reportMonth').value;
       if (!ym) return;
+      try { renderReportExtra(ym); } catch (e) { console.warn(e); }
       const stats = getMonthlyStats(ym);
 
       const totPlanned = stats.reduce((acc, s) => acc + s.plannedHours, 0);
@@ -5003,10 +5144,12 @@
         document.getElementById('empFixedOff').value = emp.fixedOff !== undefined ? emp.fixedOff : -1;
         document.getElementById('empPin').value = emp.pin;
         document.getElementById('empTerminated').checked = !!emp.terminated;
+        document.getElementById('empFerieAnnue').value = (emp.ferieAnnue === '' || emp.ferieAnnue == null) ? '' : emp.ferieAnnue;
         document.getElementById('empTermDate').value = emp.terminatedDate || '';
         document.getElementById('empTermDateWrap').style.display = emp.terminated ? 'block' : 'none';
       } else {
         document.getElementById('empTerminated').checked = false;
+        document.getElementById('empFerieAnnue').value = '';
         document.getElementById('empTermDate').value = '';
         document.getElementById('empTermDateWrap').style.display = 'none';
         document.getElementById('staffModalTitle').textContent = 'Nuovo Dipendente';
@@ -5050,7 +5193,7 @@
 
       const terminated = !!document.getElementById('empTerminated').checked;
       let terminatedDate = terminated ? (document.getElementById('empTermDate').value || formatDateISO(new Date())) : '';
-      const payload = { name, role, contract, maxDays, fixedOff, pin, standby, canExtra, unavailableWeekdays, unavailableDates, terminated, terminatedDate };
+      const payload = { name, role, contract, maxDays, fixedOff, pin, standby, canExtra, unavailableWeekdays, unavailableDates, terminated, terminatedDate, ferieAnnue: (document.getElementById('empFerieAnnue').value === '' ? '' : Number(document.getElementById('empFerieAnnue').value)) };
       if (id) {
         const idx = state.employees.findIndex(e => e.id === id);
         state.employees[idx] = { ...state.employees[idx], ...payload };
