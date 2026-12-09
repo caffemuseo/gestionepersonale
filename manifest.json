@@ -1,6 +1,6 @@
 {
-  "name": "Caffè Museo · Personale",
-  "short_name": "Personale",
+  "name": "Gestione Personale",
+  "short_name": "Gestione",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -36,5 +36,6 @@
       "name": "Turni",
       "url": "./#turni"
     }
-  ]
+  ],
+  "description": "App PWA per timbrature QR+PIN, turni e gestione personale"
 }

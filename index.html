@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Caffè Museo · Personale</title>
+  <title>Gestione Personale</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0b1120" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Personale" />
+  <meta name="apple-mobile-web-app-title" content="Gestione Personale" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <style>
     :root {
@@ -231,6 +231,7 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
+    .badge-default { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
     .badge-Cucina { background: rgba(249, 115, 22, 0.2); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.4); }
     .badge-Sala { background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.4); }
     .badge-Bar { background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4); }
@@ -821,8 +822,8 @@
     <div class="brand">
       <div class="brand-icon">⏱️</div>
       <div>
-        <h1>Caffè Museo · Personale</h1>
-        <span>Timbratura, turni e cambi turno</span>
+        <h1>Gestione Personale</h1>
+        <span>Timbrature, turni e gestione personale</span>
       </div>
     </div>
 
@@ -894,11 +895,8 @@
           <div class="live-time" id="liveClock">00:00:00</div>
           <div class="live-date" id="liveDate">Caricamento data...</div>
           <div style="margin-top:12px; display:flex; justify-content:center; align-items:center; gap:10px; flex-wrap:wrap;">
-            <span style="font-size:0.76rem; background:rgba(15,23,42,0.8); border:1px solid var(--border); padding:5px 10px; border-radius:20px; color:#93c5fd;">
-              📱 ID Dispositivo: <b id="currentDeviceIdBadge">---</b> · <span id="deviceRoleModeLabel">Modalità Smartphone (QR Obbligatorio)</span>
-            </span>
-            <button class="btn btn-primary btn-sm" onclick="openVenueQrDisplayModal()">📺 QR Code Locale (30s)</button>
-            <button class="btn btn-success btn-sm" onclick="openMobileSelfPunchModal()">📷 Timbra con QR Code & GPS</button>
+            <button class="btn btn-primary btn-sm" onclick="openVenueQrDisplayModal()">QR Code Locale (30s)</button>
+            <button class="btn btn-success btn-sm" onclick="openMobileSelfPunchModal()">Timbra con QR + PIN</button>
           </div>
         </div>
 
@@ -924,7 +922,7 @@
                 <tr>
                   <th>Data</th>
                   <th>Dipendente</th>
-                  <th>Reparto</th>
+                  <th>Categoria</th>
                   <th>Azione</th>
                   <th>Ora</th>
                   <th>Note & Motivazione Audit</th>
@@ -956,7 +954,7 @@
           <thead>
             <tr>
               <th>Dipendente</th>
-              <th>Reparto</th>
+              <th>Categoria</th>
               <th>Contratto</th>
               <th>Ore Pianificate</th>
               <th>⚡ di cui Straord./Sost.</th>
@@ -974,8 +972,8 @@
     <section id="tab-staff" class="view-section">
       <div class="toolbar">
         <div>
-          <h2>Anagrafica Personale, PIN Univoci & Sicurezza Admin</h2>
-          <span style="font-size:0.8rem; color:var(--text-muted);">Ogni dipendente deve avere un PIN univoco a 4 cifre. Auto-Lock attivo dopo 5 minuti di inattività.</span>
+          <h2>Anagrafica Personale, PIN e Categorie</h2>
+          <span style="font-size:0.8rem; color:var(--text-muted);">Ogni dipendente deve avere un PIN univoco. Categorie/ruoli modificabili per qualsiasi attività.</span>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-warning" onclick="openChangeAdminPassModal()">🔑 Cambia Password Admin</button>
@@ -988,49 +986,19 @@
       <div class="card" style="margin-bottom:18px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
           <div>
-            <h3 style="font-size:1rem;">🛡️ Sicurezza Timbrature Anti-Furbetti (QR Dinamico 30s, ID Smartphone & GPS)</h3>
-            <span style="font-size:0.8rem; color:var(--text-muted);" id="totemDeviceAuthStatus">Nessuna foto necessaria (100% conforme alla privacy).</span>
+            <h3 style="font-size:1rem;">Sicurezza Timbrature (QR dinamico + PIN)</h3>
+            <span style="font-size:0.8rem; color:var(--text-muted);" id="totemDeviceAuthStatus">Modalità unica attiva: QR dinamico + PIN. Nessun GPS, nessuna foto, nessun vincolo dispositivo.</span>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn btn-outline btn-sm" id="btnToggleVenueTotem" onclick="toggleThisDeviceAsVenueTotem()">🖥️ Imposta questo dispositivo come Tablet Locale</button>
-            <button class="btn btn-primary btn-sm" onclick="openVenueQrDisplayModal()">📺 Apri Schermo QR Locale</button>
+            <button class="btn btn-primary btn-sm" onclick="openVenueQrDisplayModal()">Apri Schermo QR Locale</button>
           </div>
         </div>
 
-        <div class="form-row-3" style="margin-bottom:12px;">
-          <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:12px;">
-            <label style="display:flex; align-items:center; gap:8px; color:#fff; cursor:pointer; margin-bottom:6px;">
-              <input type="checkbox" id="cfgRequireDeviceBind" onchange="saveVenueSecuritySettings()" />
-              <span>📱 Blocca su ID Smartphone</span>
-            </label>
-            <div style="font-size:0.78rem; color:var(--text-muted);">
-              Associa il profilo del dipendente al suo telefono al primo utilizzo: un collega non può timbrare col suo PIN da un altro cellulare.
-            </div>
-          </div>
-
-          <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:12px;">
-            <label style="display:flex; align-items:center; gap:8px; color:#fff; cursor:pointer; margin-bottom:6px;">
-              <input type="checkbox" id="cfgRequireQrMobile" checked disabled />
-              <span>🔳 Richiedi QR Locale (obbligatorio, 30s)</span>
-            </label>
-            <div style="font-size:0.78rem; color:var(--text-muted);">
-              Obbligatorio: per timbrare bisogna scansionare il QR esposto nel locale. Il codice cambia automaticamente ogni 30 secondi (anti-furbetti).
-            </div>
-          </div>
-
-          <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:12px;">
-            <label style="display:flex; align-items:center; gap:8px; color:#fff; cursor:pointer; margin-bottom:6px;">
-              <input type="checkbox" id="cfgGpsEnabled" onchange="saveVenueSecuritySettings()" />
-              <span>📍 Verifica Distanza GPS</span>
-            </label>
-            <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;" id="gpsStatusSummary">
-              Posizione locale non ancora salvata.
-            </div>
-            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-              <button class="btn btn-outline btn-sm" onclick="captureVenueGpsLocation()">📍 Usa Posizione Attuale</button>
-              <input type="number" id="cfgGpsRadius" min="20" max="1000" value="80" style="width:76px; padding:5px 6px; font-size:0.8rem;" onchange="saveVenueSecuritySettings()" title="Raggio massimo in metri" />
-              <span style="font-size:0.76rem; color:var(--text-muted);">metri</span>
-            </div>
+        <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:12px;">
+          <div style="font-weight:700; color:#fff; margin-bottom:6px;">Modalità timbratura attiva</div>
+          <div style="font-size:0.84rem; color:#dbeafe; margin-bottom:4px;"><b>Solo QR dinamico + PIN</b></div>
+          <div style="font-size:0.78rem; color:var(--text-muted);">
+            Il dipendente scansiona il QR esposto nel locale (codice che cambia ogni 30 secondi) e poi inserisce il proprio PIN. Nessun GPS, nessuna foto, nessun vincolo dispositivo.
           </div>
         </div>
       </div>
@@ -1040,12 +1008,11 @@
           <thead>
             <tr>
               <th>Nome</th>
-              <th>Reparto</th>
+              <th>Categoria</th>
               <th>Contratto</th>
               <th>Max Giorni/Sett.</th>
               <th>Riposo Fisso</th>
               <th>PIN</th>
-              <th>Smartphone Associato</th>
               <th>Azioni</th>
             </tr>
           </thead>
@@ -1113,7 +1080,7 @@
         <span class="chip" onclick="applyActivityPreset('bar_mattina')">☀️ Mattina / Turno Unico (07:00-15:00)</span>
         <span class="chip" onclick="applyActivityPreset('bar_rinforzo_mer_ven')">⚡ Turno Base + Rinforzo 10-14 (Mer & Ven)</span>
         <span class="chip" onclick="applyActivityPreset('bar_lungo')">🏢 Continuato 2 Fasce (06:30-13:30 / 13:30-20:30)</span>
-        <span class="chip" onclick="applyActivityPreset('ristorante')">🍽️ Spezzato / Pranzo & Cena (11-15 / 18:30-23:30)</span>
+        <span class="chip" onclick="applyActivityPreset('ristorante')">🍽️ Doppio turno / Pranzo & Cena (11-15 / 18:30-23:30)</span>
       </div>
 
       <div class="gen-section">
@@ -1397,14 +1364,17 @@
           <input type="text" id="empName" placeholder="es. Marco Rossi" />
         </div>
         <div class="form-row-2">
-          <div>
-            <label>Reparto</label>
-            <select id="empRole">
-              <option value="Cucina">Cucina</option>
-              <option value="Sala">Sala</option>
-              <option value="Bar">Bar</option>
-              <option value="Extra">Extra</option>
-            </select>
+                    <div>
+            <label>Categoria / Ruolo</label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <select id="empRole" style="flex:1;"></select>
+            </div>
+            <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="addRoleCategoryPrompt()">+ Categoria</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="renameRoleCategoryPrompt()">Rinomina</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="deleteRoleCategoryPrompt()">Elimina</button>
+            </div>
+            <div style="font-size:0.74rem; color:var(--text-muted); margin-top:6px;">Puoi aggiungere/modificare categorie in base alla tua attività (es. Reception, Banconista, Magazzino...).</div>
           </div>
           <div>
             <label>Ore Contratto / Sett.</label>
@@ -1590,11 +1560,11 @@
     </div>
   </div>
 
-  <!-- ==================== MODALE TIMBRATURA DA SMARTPHONE (ID + QR 3H + GPS) ==================== -->
+  <!-- ==================== MODALE TIMBRATURA (QR DINAMICO + PIN) ==================== -->
   <div class="modal-backdrop" id="mobileSelfPunchModal">
     <div class="modal" style="max-width:480px;">
       <div class="modal-header">
-        <div class="modal-title">📷 Timbratura con QR Code & GPS</div>
+        <div class="modal-title">📷 Timbratura con QR + PIN</div>
         <button class="close-modal" onclick="closeMobileSelfPunchModal()">&times;</button>
       </div>
 
@@ -1628,19 +1598,11 @@
           <input type="text" id="mobQrCodeInput" oninput="onManualQrInputChange()" placeholder="Inquadra il QR sopra oppure incolla il codice CMQR1|..." style="font-family:monospace; font-size:0.84rem;" />
         </div>
 
-        <div id="mobGpsStepBox" style="background:var(--bg-input); border:1px solid var(--border); border-radius:8px; padding:10px; font-size:0.82rem;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:6px; flex-wrap:wrap;">
-            <label style="color:#fff; margin:0;">3. Posizione GPS del Locale</label>
-            <button type="button" class="btn btn-outline btn-sm" id="btnQuickSetupGps" onclick="quickActivateGpsFromModal()" style="padding:3px 8px; font-size:0.74rem;">📍 Attiva / Aggiorna GPS</button>
-          </div>
-          <div id="mobGpsCheckText" style="color:var(--text-muted);">Controllo posizione GPS...</div>
-        </div>
-
         <div id="mobPunchErrorBox" class="bf-warning-box" style="margin-top:0;"></div>
 
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
           <button class="btn btn-outline" onclick="closeMobileSelfPunchModal()">Annulla</button>
-          <button class="btn btn-success" id="btnProceedMobilePin" disabled style="opacity:0.45; cursor:not-allowed;" onclick="proceedToMobilePin()">🔒 Inquadra prima il QR Code</button>
+          <button class="btn btn-success" id="btnProceedMobilePin" disabled style="opacity:0.45; cursor:not-allowed;" onclick="proceedToMobilePin()">🔒 Scansiona prima il QR</button>
         </div>
       </div>
     </div>
@@ -1678,22 +1640,33 @@
     let coverContext = { dayIdx: 0, dateISO: '', selectedEmpId: null };
 
     function getDefaultWeeklyDemand() {
-      const def = {};
+      const roles = (state && Array.isArray(state.roleCategories) && state.roleCategories.length)
+        ? state.roleCategories
+        : ['Staff'];
+      const makeRoleMap = (fillFirst=0) => {
+        const o = {};
+        roles.forEach((r,i)=>{ o[r] = (i===0 ? fillFirst : 0); });
+        // compat legacy keys
+        ['Bar','Sala','Cucina','Extra'].forEach(r=>{ if(!(r in o)) o[r]=0; });
+        return o;
+      };
+      const days = {};
       for (let d = 0; d < 7; d++) {
-        const isBoostDay = (d === 2 || d === 4); // Mercoledì = 2, Venerdì = 4
-        def[d] = {
-          closed: false,
-          f1: { Cucina: 0, Sala: 0, Bar: 1, Extra: 0 },
-          f2: { Cucina: 0, Sala: 0, Bar: 0, Extra: 0 },
+        const isWeekend = d >= 5;
+        const isBoostDay = (d === 2 || d === 4);
+        days[d] = {
+          closed: isWeekend,
+          f1: makeRoleMap(1),
+          f2: makeRoleMap(0),
           boost: {
-            enabled: isBoostDay,
+            enabled: !isWeekend && isBoostDay,
             start: '10:00',
             end: '14:00',
-            roles: { Cucina: 0, Sala: 0, Bar: isBoostDay ? 1 : 0, Extra: 0 }
+            roles: makeRoleMap(isBoostDay ? 1 : 0)
           }
         };
       }
-      return def;
+      return days;
     }
 
     function ensureDemandLoaded() {
@@ -1762,7 +1735,7 @@
 
 
     /* ==========================================================================
-       SISTEMA ANTI-FURBETTI: DEVICE BINDING + QR DINAMICO 3H + GEOFENCING GPS
+       TIMBRATURA: QR DINAMICO + PIN
        ========================================================================== */
     const DEVICE_ID_STORAGE_KEY = 'gop_device_uuid_v1';
 
@@ -1777,21 +1750,10 @@
     }
 
     function ensureVenueSecurityConfig() {
-      ensureSecurityState();
-      if (!state.venueSecurity) {
-        // Genera un segreto locale casuale alla prima apertura
-        const secretRand = Array.from({ length: 16 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
-        state.venueSecurity = {
-          qrSecret: secretRand,
-          requireQrOnMobile: true,
-          requireDeviceBinding: true,
-          authorizedTotemDeviceId: '',
-          gpsEnabled: false,
-          venueLat: null,
-          venueLng: null,
-          gpsRadiusMeters: 80
-        };
-      }
+      if (!state.venueSecurity || typeof state.venueSecurity !== 'object') state.venueSecurity = {};
+      state.venueSecurity.requireQrOnMobile = true;
+      state.venueSecurity.requireDeviceBinding = false;
+      state.venueSecurity.gpsEnabled = false;
     }
 
     // QR dinamico anti-furbetti: il token cambia ogni 30 secondi (generato da qr-bar.html e salvato su Firebase).
@@ -1840,38 +1802,7 @@
       return { valid: false, reason: 'QR Code non valido o scaduto. Scansiona il QR attuale esposto nel locale (cambia ogni 30 secondi).' };
     }
 
-    // Calcolo distanza Haversine in metri tra due coordinate GPS
-    function calculateDistanceMeters(lat1, lon1, lat2, lon2) {
-      const R = 6371000;
-      const toRad = deg => (deg * Math.PI) / 180;
-      const dLat = toRad(lat2 - lat1);
-      const dLon = toRad(lon2 - lon1);
-      const a =
-        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
-        Math.sin(dLon / 2) * Math.sin(dLon / 2);
-      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      return Math.round(R * c);
-    }
-
-    function getCurrentGpsPosition(timeoutMs = 9000) {
-      return new Promise((resolve, reject) => {
-        if (!navigator.geolocation) {
-          reject(new Error('GPS non supportato da questo browser/dispositivo.'));
-          return;
-        }
-        navigator.geolocation.getCurrentPosition(
-          pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy || 0) }),
-          err => {
-            if (err.code === 1) reject(new Error('Permesso posizione GPS negato. Abilita la geolocalizzazione nel browser.'));
-            else if (err.code === 2) reject(new Error('Segnale GPS non disponibile. Avvicinati a una finestra o attiva il Wi-Fi.'));
-            else reject(new Error('Timeout ricerca posizione GPS. Riprova.'));
-          },
-          { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 10000 }
-        );
-      });
-    }
-
+    
     /* ==========================================================================
        GENERATORE QR CODE PURO JS (ZERO DIPENDENZE ESTERNE, FUNZIONA OFFLINE)
        Codifica QR Version 2 (25x25 moduli, ECC Level L, Byte mode fino a 32 char)
@@ -2587,7 +2518,7 @@
             <div>
               <div style="font-weight:700; font-size:0.95rem; display:flex; align-items:center; gap:6px;">
                 <span>${isSel ? '🔘' : '⚪'} ${c.emp.name}</span>
-                <span class="badge badge-${c.emp.role}">${c.emp.role}</span>
+                <span class="badge badge-default">${c.emp.role}</span>
               </div>
               <div style="font-size:0.78rem; color:var(--text-muted); margin-top:3px;">
                 Attuali: <b>${formatHours(c.weekHours)}</b> / ${c.emp.contract}h (${c.weekDays} gg) → Con questo turno: ${otBadge}
@@ -2841,11 +2772,17 @@
       grid.innerHTML = html;
     }
 
-    function getActiveRolesInStaff() {
-      const base = ['Bar', 'Sala', 'Cucina', 'Extra'];
-      const used = new Set(state.employees.map(e => e.role));
-      const ordered = base.filter(r => used.has(r));
-      return ordered.length > 0 ? ordered : ['Bar', 'Sala', 'Cucina'];
+        function getActiveRolesInStaff() {
+      normalizeRoleCategories();
+      const present = [];
+      (state.employees||[]).forEach(e => {
+        const r = String((e&&e.role)||'').trim();
+        if (r && !present.some(x => x.toLowerCase()===r.toLowerCase())) present.push(r);
+      });
+      const ordered = [];
+      present.forEach(r => ordered.push(r));
+      state.roleCategories.forEach(r => { if(!ordered.some(x=>x.toLowerCase()===r.toLowerCase())) ordered.push(r); });
+      return ordered.length ? ordered : ['Staff'];
     }
 
     function updateDemandVal(dayIdx, slot, role, val) {
@@ -2933,7 +2870,7 @@
         document.getElementById('genF2Start').value = '13:30';
         document.getElementById('genF2End').value = '20:30';
         document.getElementById('genAllowSplit').value = 'no';
-      } else if (type === 'ristorante') {
+      } else if (type === 'ristorante' || type === 'doppio_turno') {
         f2Check.checked = true;
         document.getElementById('genF1Start').value = '11:00';
         document.getElementById('genF1End').value = '15:00';
@@ -3618,7 +3555,7 @@
                 <span class="status-dot ${status.inService ? 'online' : ''}" title="${status.inService ? 'In servizio ora' : 'Fuori servizio'}"></span>
                 ${emp.name}
               </div>
-              <div><span class="badge badge-${emp.role}">${emp.role}</span></div>
+              <div><span class="badge badge-default">${emp.role}</span></div>
               <div class="hours-progress ${overClass}">
                 Ore: <b>${formatHours(weekHours)}</b> / ${emp.contract}h (${workDays} gg${absDays > 0 ? ` + ${absDays} ass.` : ''})
                 ${otHours > 0 ? `<br><span style="color:#fdba74; font-weight:700;">⚡ Straord./Sost.: ${formatHours(otHours)}</span>` : ''}
@@ -3927,7 +3864,7 @@
           <div class="totem-card ${st.inService ? 'in-service' : ''}">
             <div onclick="handleEmployeeCardPunchClick('${emp.id}')" style="cursor:pointer;">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                <span class="badge badge-${emp.role}">${emp.role}</span>
+                <span class="badge badge-default">${emp.role}</span>
                 <span class="totem-status-badge ${st.inService ? 'in' : 'out'}">
                   ${st.inService ? '🟢 IN SERVIZIO' : '⚪ FUORI'}
                 </span>
@@ -3959,7 +3896,7 @@
           <tr>
             <td>${dt.toLocaleDateString('it-IT')}</td>
             <td><b>${emp.name}</b></td>
-            <td><span class="badge badge-${emp.role}">${emp.role}</span></td>
+            <td><span class="badge badge-default">${emp.role}</span></td>
             <td>
               <span style="color:${isIn ? 'var(--success)' : 'var(--warning)'}; font-weight:700;">
                 ${isIn ? '▶ ENTRATA' : '⏹ USCITA'}
@@ -4117,71 +4054,24 @@
     function saveVenueSecuritySettings() {
       requireAdmin(() => {
         ensureVenueSecurityConfig();
-        state.venueSecurity.requireDeviceBinding = document.getElementById('cfgRequireDeviceBind').checked;
-        state.venueSecurity.requireQrOnMobile = document.getElementById('cfgRequireQrMobile').checked;
-        state.venueSecurity.gpsEnabled = document.getElementById('cfgGpsEnabled').checked;
-        state.venueSecurity.gpsRadiusMeters = Math.max(20, Number(document.getElementById('cfgGpsRadius').value) || 80);
+        state.venueSecurity.requireQrOnMobile = true;
+        state.venueSecurity.requireDeviceBinding = false;
+        state.venueSecurity.gpsEnabled = false;
         saveState();
-        showToast('🛡️ Impostazioni sicurezza timbrature aggiornate!');
+        showToast('Impostazioni timbratura aggiornate (QR + PIN).');
       });
     }
 
-    async function captureVenueGpsLocation() {
-      requireAdmin(async () => {
-        ensureVenueSecurityConfig();
-        const statusEl = document.getElementById('gpsStatusSummary');
-        statusEl.textContent = '⏳ Rilevamento coordinate GPS del locale in corso...';
-        try {
-          const pos = await getCurrentGpsPosition(10000);
-          state.venueSecurity.venueLat = pos.lat;
-          state.venueSecurity.venueLng = pos.lng;
-          state.venueSecurity.gpsEnabled = true;
-          document.getElementById('cfgGpsEnabled').checked = true;
-          saveState();
-          showToast(`📍 Posizione locale salvata! (Precisione ±${pos.accuracy}m)`);
-        } catch (err) {
-          statusEl.textContent = '❌ ' + err.message;
-          alert(err.message);
-        }
-      });
-    }
+    async function captureVenueGpsLocation() { showToast('GPS disattivato: modalità unica QR + PIN.'); }
 
-    function unlinkEmployeeDevice(empId) {
-      requireAdmin(() => {
-        const emp = state.employees.find(e => e.id === empId);
-        if (!emp) return;
-        if (!confirm(`Vuoi scollegare lo smartphone attualmente associato a ${emp.name}?\nAl prossimo accesso dal nuovo telefono verrà associato automaticamente il nuovo dispositivo.`)) return;
-        delete emp.boundDeviceId;
-        delete emp.boundDeviceAt;
-        saveState();
-        showToast(`📱 Dispositivo di ${emp.name} scollegato!`);
-      });
-    }
+    function unlinkEmployeeDevice(empId) { showToast('Controllo dispositivo disattivato: modalità unica QR + PIN.'); }
 
     let currentScannedValidQrToken = null;
-    let liveVerifiedGpsTag = '';
+    let /* legacy gps */ // legacy (non usato)
 
-    function isThisDeviceAuthorizedTotem() {
-      ensureVenueSecurityConfig();
-      const myDev = getOrCreateDeviceId();
-      return !!(state.venueSecurity.authorizedTotemDeviceId && state.venueSecurity.authorizedTotemDeviceId === myDev);
-    }
+    function isThisDeviceAuthorizedTotem(){ return false; }
 
-    function toggleThisDeviceAsVenueTotem() {
-      requireAdmin(() => {
-        ensureVenueSecurityConfig();
-        const myDev = getOrCreateDeviceId();
-        if (state.venueSecurity.authorizedTotemDeviceId === myDev) {
-          state.venueSecurity.authorizedTotemDeviceId = '';
-          saveState();
-          showToast('📱 Dispositivo rimosso da Tablet Locale: ora richiede QR Code e GPS.');
-        } else {
-          state.venueSecurity.authorizedTotemDeviceId = myDev;
-          saveState();
-          showToast('🖥️ Questo dispositivo è ora il Tablet Fisso del Locale (timbratura diretta con solo PIN).');
-        }
-      });
-    }
+    function toggleThisDeviceAsVenueTotem() { showToast('Modalità tablet dedicato disattivata: usa QR + PIN.'); }
 
     function handleEmployeeCardPunchClick(empId) {
       ensureVenueSecurityConfig();
@@ -4198,12 +4088,12 @@
         btn.disabled = false;
         btn.style.opacity = '1';
         btn.style.cursor = 'pointer';
-        btn.textContent = 'Prosegui al PIN →';
+        btn.textContent = 'Prosegui al PIN';
       } else {
         btn.disabled = true;
         btn.style.opacity = '0.45';
         btn.style.cursor = 'not-allowed';
-        btn.textContent = '🔒 Inquadra prima il QR Code';
+        btn.textContent = 'Scansiona prima il QR';
       }
     }
 
@@ -4226,89 +4116,31 @@
       updateProceedPinButtonState();
     }
 
-    async function refreshLiveGpsStatusInModal() {
-      ensureVenueSecurityConfig();
-      const gpsText = document.getElementById('mobGpsCheckText');
-      if (!gpsText) return;
-      liveVerifiedGpsTag = '';
-
-      if (!state.venueSecurity.gpsEnabled || state.venueSecurity.venueLat == null || state.venueSecurity.venueLng == null) {
-        gpsText.innerHTML = `<span style="color:#fde68a;">⚠️ GPS non ancora attivato dall'Admin. Premi <b>"📍 Attiva / Aggiorna GPS"</b> qui sopra (o in Staff & Admin) per salvare la posizione del locale.</span>`;
-        return;
-      }
-
-      gpsText.innerHTML = `<span style="color:#93c5fd;">⏳ Rilevamento della tua posizione GPS in corso...</span>`;
-      try {
-        const pos = await getCurrentGpsPosition(9000);
-        const dist = calculateDistanceMeters(pos.lat, pos.lng, state.venueSecurity.venueLat, state.venueSecurity.venueLng);
-        const maxR = Number(state.venueSecurity.gpsRadiusMeters) || 80;
-        if (dist <= maxR) {
-          liveVerifiedGpsTag = `GPS:${dist}m`;
-          gpsText.innerHTML = `<span style="color:#34d399; font-weight:700;">✅ Posizione verificata: sei a ${dist} metri dal locale (limite ${maxR}m).</span>`;
-        } else {
-          gpsText.innerHTML = `<span style="color:#fca5a5; font-weight:700;">❌ Troppo lontano: sei a ${dist} metri dal locale (limite consentito: ${maxR}m).</span>`;
-        }
-      } catch (err) {
-        gpsText.innerHTML = `<span style="color:#fca5a5;">❌ ${err.message}</span>`;
-      }
-    }
-
-    function quickActivateGpsFromModal() {
-      requireAdmin(async () => {
-        ensureVenueSecurityConfig();
-        const gpsText = document.getElementById('mobGpsCheckText');
-        if (gpsText) gpsText.innerHTML = `<span style="color:#93c5fd;">⏳ Acquisizione coordinate del locale...</span>`;
-        try {
-          const pos = await getCurrentGpsPosition(10000);
-          state.venueSecurity.venueLat = pos.lat;
-          state.venueSecurity.venueLng = pos.lng;
-          state.venueSecurity.gpsEnabled = true;
-          saveState();
-          showToast(`📍 GPS attivato e posizione locale salvata! (±${pos.accuracy}m)`);
-          refreshLiveGpsStatusInModal();
-        } catch (err) {
-          alert(err.message);
-          refreshLiveGpsStatusInModal();
-        }
-      });
-    }
-
     function openMobileSelfPunchModal(preEmpId = null) {
       ensureVenueSecurityConfig();
       currentScannedValidQrToken = null;
-      liveVerifiedGpsTag = '';
-
-      const myDevId = getOrCreateDeviceId();
-      document.getElementById('mobPunchDeviceId').textContent = myDevId;
-      document.getElementById('mobQrCodeInput').value = '';
-      document.getElementById('mobPunchErrorBox').style.display = 'none';
-      document.getElementById('qrVerifiedBadge').style.display = 'none';
 
       const sel = document.getElementById('mobPunchEmpSelect');
       sel.innerHTML = state.employees.map(e => {
         const st = getEmployeeClockStatus(e.id);
-        return `<option value="${e.id}">${e.name} (${e.role}) — [${st.inService ? 'IN SERVIZIO → USCITA' : 'FUORI → ENTRATA'}]</option>`;
+        return `<option value="${e.id}">${e.name} (${e.role}) - [${st.inService ? 'IN SERVIZIO (uscita)' : 'FUORI (entrata)'}]</option>`;
       }).join('');
+      if (preEmpId) sel.value = preEmpId;
 
-      if (preEmpId) {
-        sel.value = preEmpId;
-      } else {
-        const matchedEmp = state.employees.find(e => e.boundDeviceId === myDevId);
-        if (matchedEmp) sel.value = matchedEmp.id;
-      }
+      const inp = document.getElementById('mobQrCodeInput');
+      if (inp) inp.value = '';
+      const err = document.getElementById('mobPunchErrorBox');
+      if (err) { err.style.display = 'none'; err.textContent = ''; }
+      const badge = document.getElementById('qrVerifiedBadge');
+      if (badge) badge.style.display = 'none';
+      const hint = document.getElementById('qrScanHint');
+      if (hint) { hint.style.color = '#93c5fd'; hint.textContent = 'Avvio fotocamera in corso... Punta il QR Code!'; }
+      const box = document.getElementById('mobQrStepBox');
+      if (box) box.style.display = 'block';
 
-      document.getElementById('mobQrStepBox').style.display = 'block'; // QR sempre obbligatorio
-      document.getElementById('mobGpsStepBox').style.display = 'block';
-
-      onMobilePunchEmpChange();
       updateProceedPinButtonState();
       document.getElementById('mobileSelfPunchModal').classList.add('open');
-
-      // Avvia AUTOMATICAMENTE la fotocamera QR e la verifica GPS appena si apre la finestra!
-      if (state.venueSecurity.requireQrOnMobile) {
-        startQrCameraScanner();
-      }
-      refreshLiveGpsStatusInModal();
+      startQrCameraScanner();
     }
 
     function closeMobileSelfPunchModal() {
@@ -4317,33 +4149,9 @@
     }
 
     function onMobilePunchEmpChange() {
-      ensureVenueSecurityConfig();
-      const empId = document.getElementById('mobPunchEmpSelect').value;
-      const emp = state.employees.find(e => e.id === empId);
-      const myDevId = getOrCreateDeviceId();
-      const statusEl = document.getElementById('mobPunchDeviceStatus');
       const errBox = document.getElementById('mobPunchErrorBox');
-      errBox.style.display = 'none';
-
-      if (!emp) return;
-      if (!state.venueSecurity.requireDeviceBinding) {
-        statusEl.innerHTML = 'ℹ️ Controllo ID dispositivo disattivato dall\'Admin.';
-        return;
-      }
-
-      const otherOwner = state.employees.find(e => e.id !== emp.id && e.boundDeviceId === myDevId);
-      if (otherOwner) {
-        statusEl.innerHTML = `<span style="color:#fca5a5;">⛔ Questo telefono è già registrato a nome di <b>${otherOwner.name}</b>! Non puoi timbrare per ${emp.name}.</span>`;
-        return;
-      }
-
-      if (!emp.boundDeviceId) {
-        statusEl.innerHTML = `<span style="color:#fde68a;">🆕 Primo accesso: questo telefono (<b>${myDevId}</b>) verrà associato al profilo di <b>${emp.name}</b>.</span>`;
-      } else if (emp.boundDeviceId === myDevId) {
-        statusEl.innerHTML = `<span style="color:#34d399;">✅ Smartphone riconosciuto e verificato per <b>${emp.name}</b>.</span>`;
-      } else {
-        statusEl.innerHTML = `<span style="color:#fca5a5;">⛔ Profilo bloccato su un altro telefono (<code>${emp.boundDeviceId}</code>). Se hai cambiato cellulare chiedi all'Admin lo sblocco.</span>`;
-      }
+      if (errBox) errBox.style.display = 'none';
+      updateProceedPinButtonState();
     }
 
     async function startQrCameraScanner() {
@@ -4443,77 +4251,24 @@
       const emp = state.employees.find(e => e.id === empId);
       const errBox = document.getElementById('mobPunchErrorBox');
       errBox.style.display = 'none';
+      errBox.textContent = '';
       if (!emp) return;
 
-      const myDevId = getOrCreateDeviceId();
-
-      // 1. Verifica Device Binding anti-scambio PIN
-      if (state.venueSecurity.requireDeviceBinding) {
-        const otherOwner = state.employees.find(e => e.id !== emp.id && e.boundDeviceId === myDevId);
-        if (otherOwner) {
-          errBox.style.display = 'block';
-          errBox.textContent = `⛔ Blocco Anti-Furbetti: questo telefono appartiene a ${otherOwner.name}. Impossibile timbrare per ${emp.name}.`;
-          return;
-        }
-        if (emp.boundDeviceId && emp.boundDeviceId !== myDevId) {
-          errBox.style.display = 'block';
-          errBox.textContent = `⛔ Dispositivo non autorizzato: il profilo di ${emp.name} è associato ad un altro smartphone (${emp.boundDeviceId}).`;
-          return;
-        }
-      }
-
-      // 2. Verifica QR Code dinamico OBBLIGATORIA (token da qr-bar.html / Firebase, cambia ogni 30s)
-      const qrInput = document.getElementById('mobQrCodeInput').value;
+      const qrInput = (document.getElementById('mobQrCodeInput').value || '').trim();
       const qrRes = await validateScannedQrToken(qrInput);
       if (!qrRes.valid) {
         errBox.style.display = 'block';
-        errBox.textContent = 'QR non valido: ' + (qrRes.reason || 'scansiona il QR attuale del locale.');
+        errBox.textContent = 'QR non valido: ' + (qrRes.reason || 'Scansiona il QR attuale del locale.');
         return;
       }
-      const qrVerifiedTag = `QR:${qrRes.token}`;
 
-      // 3. Verifica Geofencing GPS
-      let gpsVerifiedTag = liveVerifiedGpsTag;
-      if (state.venueSecurity.gpsEnabled) {
-        if (state.venueSecurity.venueLat == null || state.venueSecurity.venueLng == null) {
-          errBox.style.display = 'block';
-          errBox.textContent = '⚠️ Verifica GPS attiva ma l\'Admin non ha ancora salvato le coordinate del locale.';
-          return;
-        }
-        const btn = document.getElementById('btnProceedMobilePin');
-        btn.disabled = true;
-        btn.textContent = '📍 Controllo GPS...';
-        try {
-          const pos = await getCurrentGpsPosition(9000);
-          const dist = calculateDistanceMeters(pos.lat, pos.lng, state.venueSecurity.venueLat, state.venueSecurity.venueLng);
-          const maxR = Number(state.venueSecurity.gpsRadiusMeters) || 80;
-          if (dist > maxR) {
-            errBox.style.display = 'block';
-            errBox.textContent = `❌ Fuori zona: ti trovi a ${dist} metri dal locale (limite consentito: ${maxR} metri).`;
-            btn.disabled = false;
-            btn.textContent = 'Prosegui al PIN →';
-            return;
-          }
-          gpsVerifiedTag = `GPS:${dist}m`;
-        } catch (err) {
-          errBox.style.display = 'block';
-          errBox.textContent = '❌ ' + err.message;
-          btn.disabled = false;
-          btn.textContent = 'Prosegui al PIN →';
-          return;
-        }
-        btn.disabled = false;
-        btn.textContent = 'Prosegui al PIN →';
-      }
-
+      const myDevId = getOrCreateDeviceId();
       pendingMobileVerificationMeta = {
         deviceId: myDevId,
-        bindOnSuccess: state.venueSecurity.requireDeviceBinding && !emp.boundDeviceId,
-        noteSummary: ['Smartphone', qrVerifiedTag, gpsVerifiedTag, myDevId].filter(Boolean).join(' · ')
+        noteSummary: ['QR+PIN', 'QR:' + qrRes.token].join(' · ')
       };
-
       closeMobileSelfPunchModal();
-      openClockPinModal(emp.id, true);
+      openClockPinModal(empId, true);
     }
 
     function openClockPinModal(empId, fromMobileFlow = false) {
@@ -4603,13 +4358,9 @@
           }
         }
 
-        if (pendingMobileVerificationMeta && pendingMobileVerificationMeta.bindOnSuccess) {
-          emp.boundDeviceId = pendingMobileVerificationMeta.deviceId;
-          emp.boundDeviceAt = new Date().toISOString();
-        }
-        const punchNote = pendingMobileVerificationMeta
+        const punchNote = (pendingMobileVerificationMeta && pendingMobileVerificationMeta.noteSummary)
           ? pendingMobileVerificationMeta.noteSummary
-          : `Totem PIN (${getOrCreateDeviceId()})`;
+          : 'QR+PIN';
         pendingMobileVerificationMeta = null;
 
         const actionType = st.inService ? 'OUT' : 'IN';
@@ -4818,7 +4569,7 @@
         return `
           <tr>
             <td><b>${s.emp.name}</b></td>
-            <td><span class="badge badge-${s.emp.role}">${s.emp.role}</span></td>
+            <td><span class="badge badge-default">${s.emp.role}</span></td>
             <td>${s.emp.contract}h / sett</td>
             <td>${formatHours(s.plannedHours)}</td>
             <td style="color:#fdba74; font-weight:700;">${s.overtimeHours > 0 ? formatHours(s.overtimeHours) : '—'}</td>
@@ -4835,7 +4586,7 @@
     function exportCSV() {
       const ym = document.getElementById('reportMonth').value;
       const stats = getMonthlyStats(ym);
-      const rows = ['Dipendente;Reparto;Contratto Settimanale;Ore Pianificate Totali;Ore Straordinario Sostituzione;Ore Timbrate;Giorni Timbrati;Giorni Ferie Permessi;Giorni Malattia;Protocolli INPS'];
+      const rows = ['Dipendente;Categoria;Contratto Settimanale;Ore Pianificate Totali;Ore Straordinario Sostituzione;Ore Timbrate;Giorni Timbrati;Giorni Ferie Permessi;Giorni Malattia;Protocolli INPS'];
 
       stats.forEach(s => {
         rows.push(`"${s.emp.name}";"${s.emp.role}";${s.emp.contract};${s.plannedHours.toFixed(2).replace('.', ',')};${s.overtimeHours.toFixed(2).replace('.', ',')};${s.actualHours.toFixed(2).replace('.', ',')};${s.daysCount};${s.ferieDays};${s.malattiaDays};"${s.protocolsList}"`);
@@ -4855,52 +4606,21 @@
        ========================================================================== */
     function renderStaff() {
       ensureVenueSecurityConfig();
-      const chkDev = document.getElementById('cfgRequireDeviceBind');
-      const chkQr = document.getElementById('cfgRequireQrMobile');
-      const chkGps = document.getElementById('cfgGpsEnabled');
-      const inpRad = document.getElementById('cfgGpsRadius');
-      const gpsSum = document.getElementById('gpsStatusSummary');
-
+      normalizeRoleCategories();
       const authLbl = document.getElementById('totemDeviceAuthStatus');
-      const authBtn = document.getElementById('btnToggleVenueTotem');
-      if (authLbl && authBtn) {
-        if (isThisDeviceAuthorizedTotem()) {
-          authLbl.innerHTML = `🖥️ Questo dispositivo (<code>${getOrCreateDeviceId()}</code>) è impostato come <b>Tablet Fisso del Locale</b>.`;
-          authBtn.textContent = '📱 Rimuovi da Tablet Locale';
-        } else {
-          authLbl.innerHTML = `📷 Modalità Smartphone attiva: ogni timbratura richiede <b>QR Code 3h</b>${state.venueSecurity.gpsEnabled ? ' + <b>GPS</b>' : ''}.`;
-          authBtn.textContent = '🖥️ Imposta questo dispositivo come Tablet Locale';
-        }
-      }
-      if (chkDev) chkDev.checked = !!state.venueSecurity.requireDeviceBinding;
-      if (chkQr) chkQr.checked = !!state.venueSecurity.requireQrOnMobile;
-      if (chkGps) chkGps.checked = !!state.venueSecurity.gpsEnabled;
-      if (inpRad) inpRad.value = state.venueSecurity.gpsRadiusMeters || 80;
-      if (gpsSum) {
-        if (state.venueSecurity.venueLat != null && state.venueSecurity.venueLng != null) {
-          gpsSum.innerHTML = `✅ Coordinate salvate: <code>${state.venueSecurity.venueLat.toFixed(5)}, ${state.venueSecurity.venueLng.toFixed(5)}</code>`;
-        } else {
-          gpsSum.textContent = 'Posizione locale non ancora salvata.';
-        }
-      }
+      if (authLbl) authLbl.textContent = 'Modalità unica attiva: QR dinamico + PIN. Nessun GPS, nessuna foto, nessun vincolo dispositivo.';
 
       document.getElementById('staffTableBody').innerHTML = state.employees.map(emp => {
         const offIdx = Number(emp.fixedOff);
         const offLabel = (offIdx >= 0 && offIdx <= 6) ? DAYS_FULL[offIdx] : 'A rotazione';
-        const devHtml = emp.boundDeviceId
-          ? `<code style="background:#0b1120; color:#34d399; padding:3px 7px; border-radius:6px;">📱 ${emp.boundDeviceId}</code>
-             <button class="btn btn-outline btn-sm" style="margin-left:4px; padding:3px 7px;" onclick="unlinkEmployeeDevice('${emp.id}')" title="Scollega telefono">🔓</button>`
-          : `<span style="color:var(--text-muted); font-size:0.8rem;">Non ancora associato</span>`;
-
         return `
           <tr>
-            <td><b>${emp.name}</b></td>
-            <td><span class="badge badge-${emp.role}">${emp.role}</span></td>
+            <td><b>${escapeHtml(emp.name || '')}</b></td>
+            <td><span class="badge badge-default">${escapeHtml(emp.role || 'Staff')}</span></td>
             <td>${emp.contract} ore</td>
             <td>${emp.maxDays || 5} gg / sett</td>
             <td>${offLabel}</td>
-            <td><code style="background:#0b1120; padding:4px 8px; border-radius:6px;">${emp.pin}</code></td>
-            <td>${devHtml}</td>
+            <td><code style="background:#0b1120; padding:4px 8px; border-radius:6px;">${escapeHtml(emp.pin || '')}</code></td>
             <td>
               <button class="btn btn-outline btn-sm" onclick="openStaffModal('${emp.id}')">Modifica</button>
               <button class="btn btn-danger btn-sm" onclick="deleteStaff('${emp.id}')">Elimina</button>
@@ -4911,12 +4631,13 @@
     }
 
     function openStaffModal(empId = null) {
+      normalizeRoleCategories();
       if (empId) {
         const emp = state.employees.find(e => e.id === empId);
         document.getElementById('staffModalTitle').textContent = 'Modifica Dipendente';
         document.getElementById('editEmpId').value = emp.id;
         document.getElementById('empName').value = emp.name;
-        document.getElementById('empRole').value = emp.role;
+        syncRoleCategorySelect(emp.role || (state.roleCategories[0] || 'Staff'));
         document.getElementById('empContract').value = emp.contract;
         document.getElementById('empMaxDays').value = emp.maxDays || 5;
         document.getElementById('empFixedOff').value = emp.fixedOff !== undefined ? emp.fixedOff : -1;
@@ -4925,7 +4646,7 @@
         document.getElementById('staffModalTitle').textContent = 'Nuovo Dipendente';
         document.getElementById('editEmpId').value = '';
         document.getElementById('empName').value = '';
-        document.getElementById('empRole').value = 'Bar';
+        syncRoleCategorySelect(state.roleCategories[0] || 'Staff');
         document.getElementById('empContract').value = 40;
         document.getElementById('empMaxDays').value = 5;
         document.getElementById('empFixedOff').value = -1;
@@ -4941,7 +4662,9 @@
     function saveStaff() {
       const id = document.getElementById('editEmpId').value;
       const name = document.getElementById('empName').value.trim();
-      const role = document.getElementById('empRole').value;
+      const role = document.getElementById('empRole').value.trim();
+      if (!role) return alert('Seleziona o crea una categoria.');
+      ensureRoleCategory(role);
       const contract = Number(document.getElementById('empContract').value) || 40;
       const maxDays = Number(document.getElementById('empMaxDays').value) || 5;
       const fixedOff = Number(document.getElementById('empFixedOff').value);
@@ -5011,16 +4734,7 @@
     const _renderAll = renderAll;
     renderAll = function () { _renderAll(); renderForgot(); renderAssenze(); };
     setInterval(renderForgot, 300000);
-    unlinkEmployeeDevice = function (empId) {
-      requireAdmin(() => {
-        const emp = state.employees.find(e => e.id === empId); if (!emp) return;
-        if (!confirm(`Scollegare il telefono di ${emp.name}?\nAlla prossima timbratura si collegherà il nuovo telefono.`)) return;
-        FB.update({ [`operatori/${slugN(emp.name)}/device`]: null })
-          .then(() => { delete emp.boundDeviceId; saveState(); showToast(`📱 Telefono di ${emp.name} scollegato`); })
-          .catch(err => showToast('⚠️ Non riuscito: ' + err.message));
-      });
-    };
-
+    
 
     /* ==========================================================================
        ADMIN: RICHIESTE FERIE / PERMESSI
@@ -5170,6 +4884,103 @@
     const slugN = n => (n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
     const clone = o => JSON.parse(JSON.stringify(o));
 
+    function normalizeRoleCategories() {
+      const defaults = ['Reception','Sala','Cucina','Bar','Magazzino','Pulizie'];
+      const fromEmployees = (state.employees||[]).map(e => String((e&&e.role)||'').trim()).filter(Boolean);
+      const raw = Array.isArray(state.roleCategories) && state.roleCategories.length ? state.roleCategories : defaults;
+      const merged = [...raw, ...fromEmployees].map(v => String(v||'').trim()).filter(Boolean);
+      const out = [];
+      merged.forEach(v => { if(!out.some(x => x.toLowerCase() === v.toLowerCase())) out.push(v); });
+      state.roleCategories = out.length ? out : defaults;
+    }
+
+    function ensureRoleCategory(role){
+      normalizeRoleCategories();
+      const r = String(role||'').trim();
+      if(!r) return;
+      if(!state.roleCategories.some(x => x.toLowerCase() === r.toLowerCase())) state.roleCategories.push(r);
+    }
+
+    function renderRoleCategoryOptions(selected=''){
+      normalizeRoleCategories();
+      const sel = String(selected||'').trim();
+      const opts = [...state.roleCategories];
+      if(sel && !opts.some(x => x.toLowerCase()===sel.toLowerCase())) opts.unshift(sel);
+      return opts.map(r => '<option value="' + escapeHtml(r) + '"' + (r===sel?' selected':'') + '>' + escapeHtml(r) + '</option>').join('');
+    }
+
+    function syncRoleCategorySelect(selected){
+      const selEl = document.getElementById('empRole');
+      if(!selEl) return;
+      const val = selected !== undefined ? selected : selEl.value;
+      selEl.innerHTML = renderRoleCategoryOptions(val);
+      if(val) selEl.value = val;
+    }
+
+    window.addRoleCategoryPrompt = function(){
+      const name = prompt('Nome nuova categoria (es. Reception, Magazzino, Banconista):');
+      if(name === null) return;
+      const v = name.trim();
+      if(!v) return;
+      ensureRoleCategory(v);
+      saveState();
+      syncRoleCategorySelect(v);
+      renderDemandCalendar();
+      showToast('Categoria aggiunta.');
+    };
+
+    window.renameRoleCategoryPrompt = function(){
+      normalizeRoleCategories();
+      const sel = document.getElementById('empRole');
+      const current = sel ? sel.value : '';
+      if(!current){ alert('Seleziona prima una categoria.'); return; }
+      const name = prompt('Rinomina categoria:', current);
+      if(name === null) return;
+      const v = name.trim();
+      if(!v) return;
+      if(state.roleCategories.some(x => x.toLowerCase()===v.toLowerCase() && x.toLowerCase()!==current.toLowerCase())){
+        alert('Esiste già una categoria con questo nome.');
+        return;
+      }
+      state.roleCategories = state.roleCategories.map(x => x.toLowerCase()===current.toLowerCase() ? v : x);
+      (state.employees||[]).forEach(e => { if(String(e.role||'').toLowerCase()===current.toLowerCase()) e.role = v; });
+      if(state.weeklyDemand){
+        for(let d=0; d<7; d++){
+          const day = state.weeklyDemand[d];
+          if(!day) continue;
+          ['f1','f2'].forEach(slot => {
+            if(day[slot] && Object.prototype.hasOwnProperty.call(day[slot], current)){
+              day[slot][v] = day[slot][current];
+              delete day[slot][current];
+            }
+          });
+          if(day.boost && day.boost.roles && Object.prototype.hasOwnProperty.call(day.boost.roles, current)){
+            day.boost.roles[v] = day.boost.roles[current];
+            delete day.boost.roles[current];
+          }
+        }
+      }
+      saveState();
+      syncRoleCategorySelect(v);
+      renderAll();
+      showToast('Categoria rinominata.');
+    };
+
+    window.deleteRoleCategoryPrompt = function(){
+      normalizeRoleCategories();
+      const sel = document.getElementById('empRole');
+      const current = sel ? sel.value : '';
+      if(!current){ alert('Seleziona prima una categoria.'); return; }
+      const used = (state.employees||[]).some(e => String(e.role||'').toLowerCase()===current.toLowerCase());
+      if(used){ alert("Categoria in uso da almeno un dipendente. Sposta prima i dipendenti su un'altra categoria."); return; }
+      state.roleCategories = state.roleCategories.filter(x => x.toLowerCase()!==current.toLowerCase());
+      if(state.roleCategories.length===0) state.roleCategories=['Staff'];
+      saveState();
+      syncRoleCategorySelect(state.roleCategories[0]);
+      renderDemandCalendar();
+      showToast('Categoria eliminata.');
+    };
+
     function normalizeState() {
       ['employees', 'punches', 'swaps', 'auditLogs', 'absenceReqs'].forEach(k => { if (!Array.isArray(state[k])) state[k] = Object.values(state[k] || {}); });
       state.shifts = state.shifts || {};
@@ -5261,7 +5072,7 @@
           const fine = (f, v) => { stop = true; stream && stream.getTracks().forEach(t => t.stop()); $('scanModal').classList.remove('open'); f(v); };
           $('tbCancel').onclick = () => fine(rej, new Error('Timbratura annullata.'));
           try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); }
-          catch { return fine(rej, new Error('Serve il permesso della fotocamera per leggere il QR (non viene salvata nessuna foto).')); }
+          catch { return fine(rej, new Error('Serve il permesso della fotocamera per leggere il QR.')); }
           video.srcObject = stream; await video.play();
           const bd = 'BarcodeDetector' in window ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
           if (!bd && !window.jsQR) { try { await carica('./jsQR.js'); } catch { try { await carica('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'); } catch { return fine(rej, new Error('Lettore QR non disponibile: serve connessione.')); } } }
@@ -5332,7 +5143,7 @@
       const sec = document.getElementById('btnToggleVenueTotem');
       if (sec && sec.closest('.card')) sec.closest('.card').style.display = 'none';
       document.querySelector('#tab-totem .clock-banner').insertAdjacentHTML('afterend', "<div class=\"card\" id=\"timbraCard\" style=\"margin-bottom:16px\"><h3 style=\"margin-bottom:10px\">\u23f1\ufe0f Timbra</h3><div class=\"form-grid\"><div><label>Nome e cognome</label><input id=\"tbNome\" autocomplete=\"off\" placeholder=\"come ti ha registrato il titolare\" /></div><div><label>PIN</label><input id=\"tbPin\" type=\"password\" inputmode=\"numeric\" maxlength=\"6\" autocomplete=\"off\" /></div><div style=\"display:grid;grid-template-columns:1fr 1fr;gap:10px\"><button class=\"btn btn-success\" id=\"tbIn\" type=\"button\" style=\"justify-content:center;padding:16px;font-size:1rem\">ENTRATA</button><button class=\"btn btn-outline\" id=\"tbOut\" type=\"button\" style=\"justify-content:center;padding:16px;font-size:1rem\">USCITA</button></div><div id=\"tbStatus\" style=\"font-size:0.9rem;min-height:1.3em\"></div><div style=\"font-size:0.8rem;color:var(--text-muted)\">Ultima timbratura (su questo telefono): <b id=\"tbUltima\">\u2014</b></div><button class=\"btn btn-outline btn-sm\" id=\"btnInstall\" type=\"button\" style=\"display:none\">\ud83d\udcf2 Installa app sul telefono</button><div id=\"iosHint\" style=\"display:none;font-size:0.8rem;color:var(--text-muted)\">Su iPhone: tocca Condividi \u2192 \"Aggiungi alla schermata Home\".</div></div></div>");
-      document.body.insertAdjacentHTML('beforeend', "<div class=\"modal-backdrop\" id=\"scanModal\"><div class=\"modal\"><div class=\"modal-header\"><div class=\"modal-title\">\ud83d\udcf7 Inquadra il QR del bar</div></div><video id=\"tbVideo\" playsinline muted style=\"width:100%;border-radius:12px;background:#000\"></video><p style=\"font-size:0.8rem;color:var(--text-muted);margin:8px 0\">La fotocamera non salva nessuna foto.</p><button class=\"btn btn-outline\" id=\"tbCancel\" type=\"button\" style=\"width:100%;justify-content:center\">Annulla</button></div></div>");
+      document.body.insertAdjacentHTML('beforeend', "<div class=\"modal-backdrop\" id=\"scanModal\"><div class=\"modal\"><div class=\"modal-header\"><div class=\"modal-title\">\ud83d\udcf7 Inquadra il QR del bar</div></div><video id=\"tbVideo\" playsinline muted style=\"width:100%;border-radius:12px;background:#000\"></video><p style=\"font-size:0.8rem;color:var(--text-muted);margin:8px 0\">La fotocamera serve solo a leggere il QR.</p><button class=\"btn btn-outline\" id=\"tbCancel\" type=\"button\" style=\"width:100%;justify-content:center\">Annulla</button></div></div>");
       document.getElementById('swapNote').insertAdjacentHTML('afterend',
         '<div id="swapPinWrap"><label>Il tuo PIN (lo stesso della timbratura)</label><input id="swapPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" /></div>');
       const _open = openSwapRequestModal;
@@ -5417,7 +5228,7 @@
           if (pcard && !document.getElementById('punchDiag')) pcard.insertAdjacentHTML('afterbegin', '<div id="punchDiag" style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px"></div>');
           unsubOps = FB.on('operatori', ops => {
             const o = ops || {};
-            state.employees.forEach(e => { const d = (o[slugN(e.name)] || {}).device; if (d) e.boundDeviceId = String(d).slice(0, 8); else delete e.boundDeviceId; });
+            state.employees.forEach(e => { /* modalità QR+PIN: nessun vincolo dispositivo */ });
             renderStaff();
           });
           unsubPunch = FB.on('timbrature', t => { lastT = t || {}; applyPunches(); }, () => renderDiag({}, true));
