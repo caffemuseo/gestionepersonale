@@ -6,24 +6,30 @@
       ".write": "auth != null && auth.token.email === 'bar@caffemuseo.it'"
     },
     "nomi": {
-      ".read": "auth != null",
+      ".read": "auth != null && auth.token.email === 'bar@caffemuseo.it'",
       "$id": {
-        ".write": "auth != null && !data.exists()",
-        ".validate": "newData.isString() && newData.val().length > 1 && newData.val().length < 40"
+        ".write": "auth != null && auth.token.email === 'bar@caffemuseo.it'",
+        ".validate": "newData.isString() && newData.val().length > 1 && newData.val().length < 60"
       }
     },
     "operatori": {
       "$id": {
-        ".write": "auth != null && !data.exists()",
-        ".validate": "newData.hasChildren(['nome', 'pinHash', 'device']) && newData.child('pinHash').val().length === 64"
-      }
+        ".write": "auth != null && auth.token.email === 'bar@caffemuseo.it'",
+        ".validate": "newData.hasChildren(['nome', 'pinHash']) && newData.child('pinHash').val().length === 64",
+        "device": {
+          ".write": "auth != null && (!data.exists() || data.val() === newData.val())",
+          ".validate": "newData.isString() && newData.val().length < 60"
+        }
+      },
+      ".read": "auth != null && auth.token.email === 'bar@caffemuseo.it'"
     },
     "timbrature": {
       "$id": {
         "$pid": {
           ".write": "auth != null && !data.exists()",
-          ".validate": "newData.hasChildren(['tipo', 'token', 'pinHash', 'device', 'ts']) && (newData.child('tipo').val() === 'entrata' || newData.child('tipo').val() === 'uscita') && newData.child('ts').val() === now && (newData.child('token').val() === root.child('qr/corrente/token').val() || newData.child('token').val() === root.child('qr/precedente/token').val()) && newData.child('pinHash').val() === root.child('operatori').child($id).child('pinHash').val() && newData.child('device').val() === root.child('operatori').child($id).child('device').val()"
-        }
+          ".validate": "newData.hasChildren(['tipo', 'token', 'pinHash', 'device', 'ts']) && (newData.child('tipo').val() === 'entrata' || newData.child('tipo').val() === 'uscita') && newData.child('ts').val() === now && (newData.child('token').val() === root.child('qr/corrente/token').val() || newData.child('token').val() === root.child('qr/precedente/token').val()) && newData.child('pinHash').val() === root.child('operatori').child($id).child('pinHash').val() && (!root.child('operatori').child($id).child('device').exists() || newData.child('device').val() === root.child('operatori').child($id).child('device').val())"
+        },
+        ".read": "auth != null && (auth.token.email === 'bar@caffemuseo.it' || root.child('sessioni').child(auth.uid).child('slug').val() === $id)"
       },
       ".read": "auth != null && auth.token.email === 'bar@caffemuseo.it'"
     },
@@ -33,7 +39,7 @@
         ".write": "auth != null && auth.token.email === 'bar@caffemuseo.it'"
       },
       "pubblico": {
-        ".read": "auth != null",
+        ".read": "auth != null && (auth.token.email === 'bar@caffemuseo.it' || root.child('operatori').child(root.child('sessioni').child(auth.uid).child('slug').val()).exists())",
         ".write": "auth != null && auth.token.email === 'bar@caffemuseo.it'"
       },
       "inbox": {
@@ -42,6 +48,18 @@
           ".write": "(auth != null && auth.token.email === 'bar@caffemuseo.it') || (auth != null && !data.exists())",
           ".validate": "newData.hasChildren(['fromEmpId','toEmpId','dateStr','slug','pinHash','ts']) && newData.child('ts').val() === now && newData.child('pinHash').val() === root.child('operatori').child(newData.child('slug').val()).child('pinHash').val()"
         }
+      },
+      "mie": {
+        "$slug": {
+          ".read": "auth != null && (auth.token.email === 'bar@caffemuseo.it' || root.child('sessioni').child(auth.uid).child('slug').val() === $slug)",
+          ".write": "auth != null && auth.token.email === 'bar@caffemuseo.it'"
+        }
+      }
+    },
+    "sessioni": {
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['slug', 'pinHash', 'ts']) && newData.child('ts').val() === now && newData.child('pinHash').val() === root.child('operatori').child(newData.child('slug').val()).child('pinHash').val()"
       }
     }
   }

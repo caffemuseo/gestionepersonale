@@ -1,5 +1,5 @@
-const CACHE_NAME = 'pwa-timbratura-v9';
-const ASSETS = ['./', './index.html', './qr-bar.html', './pureqr.js', './manifest.json', './firebase-sync.js', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+const CACHE_NAME = 'pwa-personale-v10';
+const ASSETS = ['./', './index.html', './qr-bar.html', './pureqr.js', './jsQR.js', './manifest.json', './firebase-sync.js', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((c) => Promise.allSettled(ASSETS.map((a) => c.add(a)))));
