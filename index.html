@@ -897,7 +897,7 @@
             <span style="font-size:0.76rem; background:rgba(15,23,42,0.8); border:1px solid var(--border); padding:5px 10px; border-radius:20px; color:#93c5fd;">
               📱 ID Dispositivo: <b id="currentDeviceIdBadge">---</b> · <span id="deviceRoleModeLabel">Modalità Smartphone (QR Obbligatorio)</span>
             </span>
-            <button class="btn btn-primary btn-sm" onclick="openVenueQrDisplayModal()">📺 QR Code Locale (3h)</button>
+            <button class="btn btn-primary btn-sm" onclick="openVenueQrDisplayModal()">📺 QR Code Locale (30s)</button>
             <button class="btn btn-success btn-sm" onclick="openMobileSelfPunchModal()">📷 Timbra con QR Code & GPS</button>
           </div>
         </div>
@@ -988,7 +988,7 @@
       <div class="card" style="margin-bottom:18px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
           <div>
-            <h3 style="font-size:1rem;">🛡️ Sicurezza Timbrature Anti-Furbetti (QR Dinamico 3h, ID Smartphone & GPS)</h3>
+            <h3 style="font-size:1rem;">🛡️ Sicurezza Timbrature Anti-Furbetti (QR Dinamico 30s, ID Smartphone & GPS)</h3>
             <span style="font-size:0.8rem; color:var(--text-muted);" id="totemDeviceAuthStatus">Nessuna foto necessaria (100% conforme alla privacy).</span>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -1010,11 +1010,11 @@
 
           <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:12px;">
             <label style="display:flex; align-items:center; gap:8px; color:#fff; cursor:pointer; margin-bottom:6px;">
-              <input type="checkbox" id="cfgRequireQrMobile" onchange="saveVenueSecuritySettings()" />
-              <span>🔳 Richiedi QR Locale (3h)</span>
+              <input type="checkbox" id="cfgRequireQrMobile" checked disabled />
+              <span>🔳 Richiedi QR Locale (obbligatorio, 30s)</span>
             </label>
             <div style="font-size:0.78rem; color:var(--text-muted);">
-              Per timbrare da smartphone bisogna inquadrare il QR esposto nel locale, che ruota automaticamente ogni 3 ore.
+              Obbligatorio: per timbrare bisogna scansionare il QR esposto nel locale. Il codice cambia automaticamente ogni 30 secondi (anti-furbetti).
             </div>
           </div>
 
@@ -1561,15 +1561,15 @@
   </div>
 
 
-  <!-- ==================== MODALE QR CODE DINAMICO DEL LOCALE (OGNI 3 ORE) ==================== -->
+  <!-- ==================== MODALE QR CODE DINAMICO DEL LOCALE (OGNI 30 SECONDI) ==================== -->
   <div class="modal-backdrop" id="venueQrDisplayModal">
     <div class="modal" style="max-width:440px; text-align:center;">
       <div class="modal-header">
-        <div class="modal-title">🔳 QR Code Presenze Locale (Valido 3 ore)</div>
+        <div class="modal-title">QR Code Presenze Locale (cambia ogni 30 secondi)</div>
         <button class="close-modal" onclick="closeVenueQrModal()">&times;</button>
       </div>
       <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:12px;">
-        Esponi questo schermo su tablet o cassa. Il codice cambia automaticamente ogni <b>3 ore</b> per impedire timbrature da casa.
+        Esponi questo schermo su tablet o cassa. Il codice cambia automaticamente ogni <b>30 secondi</b> per impedire timbrature da fuori locale.
       </p>
 
       <div style="background:#ffffff; padding:16px; border-radius:14px; display:inline-block; margin:0 auto 12px auto; box-shadow:0 8px 24px rgba(0,0,0,0.4);">
@@ -1625,7 +1625,7 @@
             ✅ QR Code Verificato! Ora puoi proseguire al PIN.
           </div>
 
-          <input type="text" id="mobQrCodeInput" oninput="onManualQrInputChange()" placeholder="Inquadra il QR sopra oppure digita GOP3H-..." style="font-family:monospace; text-transform:uppercase; font-size:0.84rem;" />
+          <input type="text" id="mobQrCodeInput" oninput="onManualQrInputChange()" placeholder="Inquadra il QR sopra oppure incolla il codice CMQR1|..." style="font-family:monospace; font-size:0.84rem;" />
         </div>
 
         <div id="mobGpsStepBox" style="background:var(--bg-input); border:1px solid var(--border); border-radius:8px; padding:10px; font-size:0.82rem;">
@@ -1794,61 +1794,50 @@
       }
     }
 
-    // Calcolo finestra temporale di 3 ore (es. 00-03, 03-06, 06-09, 09-12, 12-15, 15-18, 18-21, 21-24)
-    function getThreeHourBucketInfo(ts = Date.now()) {
-      const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
-      const d = new Date(ts);
-      const bucketStart = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(d.getHours() / 3) * 3, 0, 0, 0);
-      const bucketEnd = new Date(bucketStart.getTime() + THREE_HOURS_MS);
-      const bucketIndex = Math.floor(bucketStart.getTime() / THREE_HOURS_MS);
-      return {
-        bucketIndex,
-        startStr: bucketStart.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }),
-        endStr: bucketEnd.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }),
-        remainingMs: bucketEnd.getTime() - ts
-      };
-    }
-
-    async function computeQrTokenForBucket(bucketIndex) {
-      ensureVenueSecurityConfig();
-      const raw = `${state.venueSecurity.qrSecret}|SLOT3H|${bucketIndex}`;
-      const hex = await sha256Hex(raw);
-      return 'GOP3H-' + hex.slice(0, 10).toUpperCase();
-    }
-
+    // QR dinamico anti-furbetti: il token cambia ogni 30 secondi (generato da qr-bar.html e salvato su Firebase).
+    // Si accetta il token corrente o il precedente per tollerare il cambio durante la scansione.
     async function getCurrentQrPayload() {
-      const info = getThreeHourBucketInfo(Date.now());
-      const token = await computeQrTokenForBucket(info.bucketIndex);
-      return { token, info };
+      const readQr = async () => {
+        if (window.FB && typeof FB.get === 'function') return await FB.get('qr');
+        return null;
+      };
+      let qr = null;
+      try { qr = await readQr(); } catch {}
+      const token = qr?.corrente?.token || '';
+      const prev = qr?.precedente?.token || '';
+      const ts = Number(qr?.corrente?.ts || 0);
+      const ROT_MS = 30 * 1000;
+      const age = ts ? (Date.now() - ts) : 0;
+      const remainingMs = ts ? Math.max(0, ROT_MS - (age % ROT_MS)) : ROT_MS;
+      return { token, prev, ts, remainingMs, hasRemote: !!token };
     }
 
     async function validateScannedQrToken(inputStr) {
-      if (!inputStr) return { valid: false, reason: 'Nessun codice inserito.' };
-      const cleaned = inputStr.trim().toUpperCase();
-      // Estrai token anche se l'utente incolla o scansiona un URL tipo https://...?qr=GOP3H-XXXXXXXXXX
-      const match = cleaned.match(/GOP3H-[A-Z0-9]{8,12}/);
-      const candidate = match ? match[0] : cleaned;
+      if (!inputStr) return { valid: false, reason: 'Nessun codice QR inserito/scansionato.' };
+      const cleaned = String(inputStr).trim();
+      // supporta sia QR raw "TOKEN" sia formato "CMQR1|TOKEN" sia eventuali URL/testo che lo contengono
+      let candidate = cleaned;
+      const cm = cleaned.match(/CMQR1|([A-Za-z0-9_-]+)/);
+      if (cm) candidate = cm[1];
+      else {
+        // se è stato incollato testo lungo prova a estrarre token esadecimale lungo (qr-bar genera 16 hex chars)
+        const hex = cleaned.match(/[a-f0-9]{16,64}/i);
+        if (hex) candidate = hex[0];
+      }
+      candidate = candidate.trim();
 
-      const now = Date.now();
-      const curInfo = getThreeHourBucketInfo(now);
-      const curToken = await computeQrTokenForBucket(curInfo.bucketIndex);
-      if (candidate === curToken) {
+      let payload = null;
+      try { payload = await getCurrentQrPayload(); } catch {}
+      const cur = payload?.token ? String(payload.token).trim() : '';
+      const prev = payload?.prev ? String(payload.prev).trim() : '';
+
+      if (!cur && !prev) {
+        return { valid: false, reason: 'QR locale non disponibile: apri la pagina QR del locale (qr-bar.html) e assicurati che sia online.' };
+      }
+      if (candidate === cur || (prev && candidate === prev)) {
         return { valid: true, token: candidate };
       }
-
-      // Tolleranza di 5 minuti al cambio fascia delle 3 ore (es. alle 12:02 per chi ha inquadrato alle 11:59)
-      const msIntoBucket = now - (curInfo.bucketIndex * 3 * 60 * 60 * 1000);
-      if (msIntoBucket <= 5 * 60 * 1000) {
-        const prevToken = await computeQrTokenForBucket(curInfo.bucketIndex - 1);
-        if (candidate === prevToken) {
-          return { valid: true, token: candidate };
-        }
-      }
-
-      return {
-        valid: false,
-        reason: 'QR Code non valido o scaduto (ogni QR vale 3 ore). Inquadra il QR attuale esposto nel locale!'
-      };
+      return { valid: false, reason: 'QR Code non valido o scaduto. Scansiona il QR attuale esposto nel locale (cambia ogni 30 secondi).' };
     }
 
     // Calcolo distanza Haversine in metri tra due coordinate GPS
@@ -2256,7 +2245,7 @@
                         bytes[idx] = val;
                       }
                       const decoded = new TextDecoder().decode(bytes);
-                      if (/GOP3H-[A-Z0-9]{8,12}/.test(decoded)) {
+                      if (/CMQR1\|[A-Za-z0-9_-]+/.test(decoded) || /\b[a-f0-9]{16,64}\b/i.test(decoded)) {
                         return decoded;
                       }
                     }
@@ -3894,7 +3883,7 @@
       if (modeLbl) {
         modeLbl.innerHTML = isThisDeviceAuthorizedTotem()
           ? '<b style="color:#34d399;">🖥️ Tablet Locale Autorizzato</b>'
-          : '<b style="color:#fde68a;">📷 Richiede QR Code</b>';
+          : '<b style="color:#fde68a;">📷 Richiede QR + PIN</b>';
       }
       const swapsList = document.getElementById('totemSwapsList');
       if (state.swaps.length === 0) {
@@ -4031,16 +4020,26 @@
     async function updateVenueQrCanvas() {
       const canvas = document.getElementById('venueQrCanvas');
       if (!canvas) return;
-      const { token, info } = await getCurrentQrPayload();
-      QRGen.drawToCanvas(canvas, token, 8, 3);
+      const payload = await getCurrentQrPayload();
+      const token = payload && payload.token ? String(payload.token) : '';
+      if (!token) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0,0,canvas.width,canvas.height);
+        document.getElementById('venueQrTokenText').textContent = 'QR non disponibile';
+        document.getElementById('venueQrWindowLabel').textContent = 'Apri qr-bar.html sul tablet del locale (login bar) per generare il QR dinamico.';
+        document.getElementById('venueQrCountdown').textContent = 'In attesa del token da Firebase...';
+        return;
+      }
+      QRGen.drawToCanvas(canvas, 'CMQR1|' + token, 8, 3);
       document.getElementById('venueQrTokenText').textContent = token;
-      document.getElementById('venueQrWindowLabel').textContent = `Fascia valida: ${info.startStr} – ${info.endStr}`;
-
-      const remSec = Math.max(0, Math.floor(info.remainingMs / 1000));
-      const hh = String(Math.floor(remSec / 3600)).padStart(2, '0');
-      const mm = String(Math.floor((remSec % 3600) / 60)).padStart(2, '0');
+      const ageSec = payload.ts ? Math.max(0, Math.floor((Date.now() - payload.ts) / 1000)) : null;
+      document.getElementById('venueQrWindowLabel').textContent = ageSec == null
+        ? 'QR valido (si rinnova ogni 30s)'
+        : `QR valido (si rinnova ogni 30s) — aggiornato ${ageSec}s fa`;
+      const remSec = Math.max(0, Math.floor((payload.remainingMs || 30000) / 1000));
+      const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
       const ss = String(remSec % 60).padStart(2, '0');
-      document.getElementById('venueQrCountdown').textContent = `Prossimo cambio automatico tra: ${hh}:${mm}:${ss}`;
+      document.getElementById('venueQrCountdown').textContent = `Prossimo cambio QR tra: ${mm}:${ss}`;
     }
 
     function openVenueQrDisplayModal() {
@@ -4141,12 +4140,8 @@
 
     function handleEmployeeCardPunchClick(empId) {
       ensureVenueSecurityConfig();
-      // Se questo dispositivo NON è il Tablet Fisso del Locale e il QR è attivo, apri subito la verifica QR + GPS!
-      if (state.venueSecurity.requireQrOnMobile && !isThisDeviceAuthorizedTotem()) {
-        openMobileSelfPunchModal(empId);
-        return;
-      }
-      openClockPinModal(empId, false);
+      // Anti-furbetti: sempre QR dinamico + PIN per timbrare
+      openMobileSelfPunchModal(empId);
     }
 
     function updateProceedPinButtonState() {
@@ -4257,7 +4252,7 @@
         if (matchedEmp) sel.value = matchedEmp.id;
       }
 
-      document.getElementById('mobQrStepBox').style.display = state.venueSecurity.requireQrOnMobile ? 'block' : 'none';
+      document.getElementById('mobQrStepBox').style.display = 'block'; // QR sempre obbligatorio
       document.getElementById('mobGpsStepBox').style.display = 'block';
 
       onMobilePunchEmpChange();
@@ -4316,7 +4311,7 @@
       container.style.display = 'block';
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         hint.style.color = '#fde68a';
-        hint.textContent = '⚠️ Fotocamera non accessibile (serve HTTPS). Digita il codice GOP3H-... visibile sotto il QR del locale.';
+        hint.textContent = 'Fotocamera non accessibile (serve HTTPS). Puoi incollare il codice mostrato sotto il QR del locale.';
         return;
       }
 
@@ -4382,7 +4377,7 @@
         qrScanAnimFrame = requestAnimationFrame(scanLoop);
       } catch (err) {
         hint.style.color = '#fca5a5';
-        hint.textContent = '❌ Fotocamera bloccata: ' + err.message + ' — Puoi digitare il codice GOP3H-... qui sotto.';
+        hint.textContent = 'Fotocamera bloccata: ' + err.message + ' - Puoi incollare il codice QR qui sotto.';
       }
     }
 
@@ -4422,18 +4417,15 @@
         }
       }
 
-      // 2. Verifica QR Code dinamico 3 ore OBBLIGATORIA
-      let qrVerifiedTag = '';
-      if (state.venueSecurity.requireQrOnMobile) {
-        const qrInput = document.getElementById('mobQrCodeInput').value;
-        const qrRes = await validateScannedQrToken(qrInput);
-        if (!qrRes.valid) {
-          errBox.style.display = 'block';
-          errBox.textContent = '❌ ' + qrRes.reason;
-          return;
-        }
-        qrVerifiedTag = `QR:${qrRes.token}`;
+      // 2. Verifica QR Code dinamico OBBLIGATORIA (token da qr-bar.html / Firebase, cambia ogni 30s)
+      const qrInput = document.getElementById('mobQrCodeInput').value;
+      const qrRes = await validateScannedQrToken(qrInput);
+      if (!qrRes.valid) {
+        errBox.style.display = 'block';
+        errBox.textContent = 'QR non valido: ' + (qrRes.reason || 'scansiona il QR attuale del locale.');
+        return;
       }
+      const qrVerifiedTag = `QR:${qrRes.token}`;
 
       // 3. Verifica Geofencing GPS
       let gpsVerifiedTag = liveVerifiedGpsTag;
@@ -5412,8 +5404,11 @@
           if (typeof pendingAdminAction === 'function') { const fn = pendingAdminAction; pendingAdminAction = null; fn(); }
         } else {
           showGate(); listenPub();
-          const goTurni = location.hash === '#turni';
-          activateTabDirectly(goTurni ? 'tab-turni' : 'tab-totem', document.getElementById(goTurni ? 'nav-tab-turni' : 'nav-tab-totem'));
+          const h = (location.hash || '').toLowerCase();
+          const tabId = (h === '#turni') ? 'tab-turni' : 'tab-totem';
+          const btnId = (h === '#turni') ? 'nav-tab-turni' : 'nav-tab-totem';
+          activateTabDirectly(tabId, document.getElementById(btnId));
+          if (h === '#timbra' || h === '#timbratura') { try { openMobileSelfPunchModal(); } catch(e){} }
         }
       });
     }

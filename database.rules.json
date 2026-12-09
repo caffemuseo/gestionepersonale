@@ -3,6 +3,7 @@
     ".read": false,
     ".write": false,
     "qr": {
+      ".read": "auth != null",
       ".write": "auth != null && auth.token.email === 'bar@caffemuseo.it'"
     },
     "nomi": {
