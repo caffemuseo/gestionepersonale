@@ -25,6 +25,23 @@
           ".validate": "newData.hasChildren(['tipo', 'token', 'pinHash', 'device', 'ts']) && (newData.child('tipo').val() === 'entrata' || newData.child('tipo').val() === 'uscita') && newData.child('ts').val() === now && (newData.child('token').val() === root.child('qr/corrente/token').val() || newData.child('token').val() === root.child('qr/precedente/token').val()) && newData.child('pinHash').val() === root.child('operatori').child($id).child('pinHash').val() && newData.child('device').val() === root.child('operatori').child($id).child('device').val()"
         }
       }
+    },
+    "orari": {
+      "privato": {
+        ".read": "auth != null && auth.token.email === 'bar@caffemuseo.it'",
+        ".write": "auth != null && auth.token.email === 'bar@caffemuseo.it'"
+      },
+      "pubblico": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.token.email === 'bar@caffemuseo.it'"
+      },
+      "inbox": {
+        ".read": "auth != null && auth.token.email === 'bar@caffemuseo.it'",
+        "$pid": {
+          ".write": "(auth != null && auth.token.email === 'bar@caffemuseo.it') || (auth != null && !data.exists())",
+          ".validate": "newData.hasChildren(['fromEmpId','toEmpId','dateStr','slug','pinHash','ts']) && newData.child('ts').val() === now && newData.child('pinHash').val() === root.child('operatori').child(newData.child('slug').val()).child('pinHash').val()"
+        }
+      }
     }
   }
 }

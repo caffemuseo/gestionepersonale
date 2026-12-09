@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase, ref, get, set, push, update, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { getAuth, signInAnonymously, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, signInAnonymously, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 export const firebaseConfig = {
   apiKey: "AIzaSyAtcAlogYmUJQMSZcmA2HkjICXiYPy248o",
@@ -15,4 +15,4 @@ export const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 export const db = getDatabase(app);
 export const auth = getAuth(app);
-export { ref, get, set, push, update, onValue, serverTimestamp, signInAnonymously, signInWithEmailAndPassword, onAuthStateChanged };
+export { ref, get, set, push, update, onValue, serverTimestamp, signInAnonymously, signInWithEmailAndPassword, signOut, onAuthStateChanged };
