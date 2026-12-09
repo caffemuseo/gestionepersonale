@@ -4680,7 +4680,7 @@
         });
 
         const empPunches = state.punches
-          .filter(p => p.empId === emp.id && p.timestamp.startsWith(yearMonth))
+          .filter(p => p.empId === emp.id && ymLocal(p.timestamp) === yearMonth)
           .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
 
         let workedMs = 0;
@@ -4690,7 +4690,7 @@
         empPunches.forEach(p => {
           if (p.type === 'IN') {
             lastIn = new Date(p.timestamp);
-            workedDays.add(p.timestamp.slice(0, 10));
+            workedDays.add(dLocal(p.timestamp));
           } else if (p.type === 'OUT' && lastIn) {
             workedMs += (new Date(p.timestamp) - lastIn);
             lastIn = null;
@@ -4916,7 +4916,9 @@
        DATI CONDIVISI SU FIREBASE (admin = account del bar, dipendenti = sola lettura)
        ========================================================================== */
     const ADMIN_EMAIL = 'bar@caffemuseo.it';
-    let started = false, unsubPub = null, unsubInbox = null, pushT = null;
+    let started = false, unsubPub = null, unsubInbox = null, unsubPunch = null, pushT = null;
+    const dLocal = ts => { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const ymLocal = ts => dLocal(ts).slice(0, 7);
     const slugN = n => (n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
     const clone = o => JSON.parse(JSON.stringify(o));
 
@@ -4948,6 +4950,7 @@
       clearTimeout(pushT);
       pushT = setTimeout(() => {
         const full = clone(state); delete full.adminPasswordHash;
+        full.punches = (full.punches || []).filter(p => !String(p.id).startsWith('fb_'));
         FB.update({ 'orari/privato': full, 'orari/pubblico': clone(buildPublic()) })
           .catch(e => showToast('⚠️ Salvataggio online non riuscito: ' + e.message));
       }, 500);
@@ -5001,6 +5004,8 @@
         if (!u) return FB.anon().catch(e => showToast('Accesso non riuscito: ' + e.message));
         if (unsubPub) { unsubPub(); unsubPub = null; }
         if (unsubInbox) { unsubInbox(); unsubInbox = null; }
+        if (unsubPunch) { unsubPunch(); unsubPunch = null; }
+        const old = document.getElementById('adminPunchStyle'); if (old) old.remove();
         const admin = !u.isAnonymous;
         isAdminAuthenticated = admin;
         if (admin) {
@@ -5008,6 +5013,21 @@
           if (v) { state = { ...state, ...v }; normalizeState(); ensureDemandLoaded(); bootUi(); }
           else { init(); pushRemote(); }   // primo avvio: carica i dati locali (o demo) e li pubblica
           adminAutoLockStart();
+          const stl = document.createElement('style'); stl.id = 'adminPunchStyle';
+          stl.textContent = '#tab-totem .totem-container > .card:not(#totemSwapsCard){display:block!important}';
+          document.head.appendChild(stl);
+          unsubPunch = FB.on('timbrature', t => {
+            const byslug = {}; state.employees.forEach(e => byslug[slugN(e.name)] = e.id);
+            const out = [], miss = new Set();
+            Object.entries(t || {}).forEach(([op, rec]) => Object.entries(rec).forEach(([pid, r]) => {
+              const id = byslug[op];
+              if (!id) { miss.add(op); return; }
+              out.push({ id: 'fb_' + op + '_' + pid, empId: id, type: r.tipo === 'entrata' ? 'IN' : 'OUT', timestamp: new Date(r.ts).toISOString(), note: 'Timbratura QR' });
+            }));
+            state.punches = state.punches.filter(p => !String(p.id).startsWith('fb_')).concat(out);
+            if (miss.size) showToast('⚠️ Timbrature di operatori non in anagrafica: ' + [...miss].join(', '));
+            renderAll();
+          });
           unsubInbox = FB.on('orari/inbox', inbox => {
             if (!inbox) return;
             const upd = {}; let changed = false;

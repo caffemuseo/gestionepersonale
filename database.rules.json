@@ -24,7 +24,8 @@
           ".write": "auth != null && !data.exists()",
           ".validate": "newData.hasChildren(['tipo', 'token', 'pinHash', 'device', 'ts']) && (newData.child('tipo').val() === 'entrata' || newData.child('tipo').val() === 'uscita') && newData.child('ts').val() === now && (newData.child('token').val() === root.child('qr/corrente/token').val() || newData.child('token').val() === root.child('qr/precedente/token').val()) && newData.child('pinHash').val() === root.child('operatori').child($id).child('pinHash').val() && newData.child('device').val() === root.child('operatori').child($id).child('device').val()"
         }
-      }
+      },
+      ".read": "auth != null && auth.token.email === 'bar@caffemuseo.it'"
     },
     "orari": {
       "privato": {
