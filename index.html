@@ -1463,8 +1463,9 @@
         <button class="close-modal" onclick="closeModal('adminLoginModal')">&times;</button>
       </div>
       <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">
-        Inserisci la <b>Password Admin</b> per sbloccare Turni, Report e Anagrafica (password iniziale demo: <code>admin123</code>).
+        Inserisci la <b>password dell'account Admin</b> (Firebase: <code>bar@caffemuseo.it</code>) per sbloccare Turni, Report e Anagrafica.
       </p>
+      <div id="adminLoginFbStatus" style="font-size:0.78rem; color:#93c5fd; margin-bottom:10px;"></div>
       <div class="form-grid">
         <div>
           <label>Password Admin</label>
@@ -2265,31 +2266,105 @@
         callback();
         return;
       }
+      // Se la sessione Firebase è già admin, sblocca direttamente la UI.
+      try {
+        if (window.FB && FB.isAdmin && FB.isAdmin()) {
+          isAdminAuthenticated = true;
+          adminAutoLockStart();
+          updateAdminLockUI();
+          touchAdminActivity();
+          callback();
+          return;
+        }
+      } catch {}
+
       pendingAdminAction = callback;
       document.getElementById('adminPassInput').value = '';
+      const st = document.getElementById('adminLoginFbStatus');
+      if (st) {
+        try {
+          const em = (window.FB && FB.email && FB.email()) ? FB.email() : '';
+          const isAdm = !!(window.FB && FB.isAdmin && FB.isAdmin());
+          if (isAdm) {
+            st.innerHTML = 'Sessione Firebase attuale: <b>' + escapeHtml(em) + '</b> (admin). Premi "Sblocca Admin".';
+          } else if (em) {
+            st.innerHTML = 'Sessione Firebase attuale: <b>' + escapeHtml(em) + '</b> (non admin). Disconnetti e accedi con bar@caffemuseo.it.';
+          } else {
+            st.textContent = 'Nessuna sessione Firebase admin attiva. Inserisci la password di bar@caffemuseo.it.';
+          }
+        } catch { st.textContent = ''; }
+      }
       document.getElementById('adminLoginModal').classList.add('open');
       setTimeout(() => document.getElementById('adminPassInput').focus(), 80);
     }
 
     async function submitAdminLogin() {
       const pw = document.getElementById('adminPassInput').value;
-      if (!pw) return;
       if (!window.FB) return alert('Serve la connessione per accedere come admin.');
-      try { await FB.login(ADMIN_EMAIL, pw); closeModal('adminLoginModal'); }
-      catch (e) { alert('❌ Password errata o accesso non riuscito.'); document.getElementById('adminPassInput').value = ''; }
+
+      // Se la sessione Firebase è già admin (bar), sblocca subito la UI (non serve reinserire la password Firebase).
+      try {
+        if (FB.isAdmin && FB.isAdmin()) {
+          isAdminAuthenticated = true;
+          closeModal('adminLoginModal');
+          adminAutoLockStart();
+          updateAdminLockUI();
+          showToast('Admin sbloccato.');
+          if (typeof pendingAdminAction === 'function') { const fn = pendingAdminAction; pendingAdminAction = null; fn(); }
+          return;
+        }
+      } catch {}
+
+      if (!pw) return alert('Inserisci la password admin.');
+
+      try {
+        await FB.login(ADMIN_EMAIL, pw);
+        isAdminAuthenticated = true;
+        closeModal('adminLoginModal');
+        adminAutoLockStart();
+        updateAdminLockUI();
+      } catch (e) {
+        // Fallback: se c'è una password locale salvata (vecchio sistema), consenti sblocco UI locale.
+        try {
+          ensureSecurityState();
+          const enteredHash = await sha256Hex(pw);
+          const okLocal = (enteredHash === state.adminPasswordHash) || (pw === 'admin123' && state.adminPasswordHash === DEFAULT_ADMIN_HASH);
+          if (okLocal) {
+            isAdminAuthenticated = true;
+            closeModal('adminLoginModal');
+            adminAutoLockStart();
+            updateAdminLockUI();
+            showToast('Admin sbloccato in modalità locale (sessione Firebase non admin).');
+            if (typeof pendingAdminAction === 'function') { const fn = pendingAdminAction; pendingAdminAction = null; fn(); }
+            return;
+          }
+        } catch {}
+        alert('Password errata o accesso non riuscito.\n\nSe è stata cambiata la password Firebase dell\'account bar@caffemuseo.it e non la ricordi, usa il pulsante "Disconnetti account Firebase" e poi riprova (oppure reset password da Firebase).');
+        document.getElementById('adminPassInput').value = '';
+      }
+    }
+
+    async function forceAdminLogout() {
+      try { if (window.FB && FB.logout) await FB.logout(); } catch {}
+      isAdminAuthenticated = false;
+      pendingAdminAction = null;
+      updateAdminLockUI();
+      showToast('Account Firebase disconnesso. Ora puoi accedere di nuovo.');
+      try { closeModal('adminLoginModal'); } catch {}
+      setTimeout(() => { try { openMobileSelfPunchModal(); } catch {} location.hash = '#timbra'; }, 100);
     }
 
     function lockAdminNow(dueToTimeout = false) {
+      // Blocco solo UI. NON disconnettere Firebase admin: serve per pubblicare QR sul tablet locale.
       isAdminAuthenticated = false;
-      if (window.FB) FB.logout();
       pendingAdminAction = null;
       updateAdminLockUI();
       // Torna subito alla schermata Totem & Timbrature
-      activateTabDirectly('tab-turni', document.getElementById('nav-tab-turni'));
+      try { activateTabDirectly('tab-totem', document.getElementById('nav-tab-totem')); } catch {}
       if (dueToTimeout) {
-        showToast('⏳ Auto-Lock: 5 minuti di inattività. Ritorno al Totem.');
+        showToast('Auto-Lock: 5 minuti di inattività. Ritorno al Totem.');
       } else {
-        showToast('🔒 Area Admin bloccata. Modalità Totem attiva.');
+        showToast('Area Admin bloccata. Modalità Totem attiva (sessione Firebase resta connessa).');
       }
     }
 
@@ -5284,6 +5359,8 @@
     anon: () => signInAnonymously(auth),
     login: (e, p) => signInWithEmailAndPassword(auth, e, p),
     logout: () => signOut(auth),
+    isAdmin: () => !!(auth.currentUser && !auth.currentUser.isAnonymous && auth.currentUser.email === 'bar@caffemuseo.it'),
+    email: () => (auth.currentUser && auth.currentUser.email) || '',
     get: async p => (await get(ref(db, p))).val(),
     update: m => update(ref(db), m),
     push: (p, v) => push(ref(db, p), v),
