@@ -3,36 +3,72 @@
 <title>QR Timbratura - Bar</title>
 <style>
 body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#fff;color:#0b1120;font-family:system-ui,sans-serif;text-align:center;padding:16px}
-#w canvas{width:min(80vmin,460px)!important;height:auto!important}
-#login{display:none;flex-direction:column;gap:8px;width:min(320px,100%)}
-input,button{font-size:1rem;padding:10px;border-radius:10px;border:1px solid #94a3b8}
-button{background:#0b1120;color:#fff}
+#w canvas{width:min(80vmin,460px)!important;height:auto!important;border:10px solid #fff;box-shadow:0 8px 30px rgba(0,0,0,.12);border-radius:12px}
+.small{font-size:.9rem;color:#475569;line-height:1.35;max-width:560px}
+#s{font-weight:700}
+.warn{color:#b45309}
+.err{color:#b91c1c}
+.ok{color:#166534}
 </style></head>
 <body>
-<h1>Timbra qui</h1>
+<h1 style="margin:0">Timbra qui</h1>
+<p class="small" style="margin:0">Scansiona questo QR con l'app per timbrare. Il codice cambia automaticamente ogni 30 secondi.</p>
 <div id="w"></div>
-<p id="s">Accesso...</p>
-<div id="login"><input id="em" type="email" placeholder="Email del bar" /><input id="pw" type="password" placeholder="Password" /><button id="go">Accedi</button></div>
+<p id="s">Connessione...</p>
+<p id="hint" class="small"></p>
 <script src="./pureqr.js"></script>
 <script type="module">
-import { auth, db, ref, update, serverTimestamp, signInWithEmailAndPassword, onAuthStateChanged } from "./firebase-sync.js";
+import { auth, db, ref, onValue, signInAnonymously, onAuthStateChanged } from "./firebase-sync.js";
 const $ = id => document.getElementById(id);
-let corrente = null, timer = null;
-async function ruota() {
-  const token = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
-  try {
-    await update(ref(db, 'qr'), { precedente: corrente, corrente: { token, ts: serverTimestamp() } });
-    corrente = { token };
+let lastToken = null;
+let lastTs = 0;
+let unsub = null;
+
+function render(token, ts){
+  if(!token){
+    $('w').innerHTML = '<div style="width:min(70vmin,360px);aspect-ratio:1/1;border:2px dashed #cbd5e1;border-radius:16px;display:flex;align-items:center;justify-content:center;padding:20px;color:#64748b;font-weight:700">QR non ancora attivo</div>';
+    $('s').textContent = 'QR non attivo';
+    $('s').className = 'warn';
+    $('hint').innerHTML = 'Il titolare deve attivare il QR da <b>Gestione Personale</b> (pulsante "QR Code Locale / Apri Schermo QR Locale") dopo accesso Admin. <br>Questa pagina non richiede login: mostra il QR automaticamente quando viene attivato.';
+    return;
+  }
+  if (token !== lastToken) {
     PureQR.renderToCanvas($('w'), 'CMQR1|' + token, 460);
-    $('s').textContent = 'QR aggiornato alle ' + new Date().toLocaleTimeString('it-IT') + ' (cambia ogni 30 secondi)';
-  } catch (e) { $('s').textContent = 'Errore: ' + e.message; }
+    lastToken = token;
+  }
+  lastTs = Number(ts||0);
+  const age = lastTs ? Math.max(0, Math.floor((Date.now()-lastTs)/1000)) : 0;
+  $('s').textContent = 'QR attivo (cambia ogni 30 secondi)';
+  $('s').className = 'ok';
+  $('hint').textContent = 'Ultimo aggiornamento: ' + (lastTs ? age + 's fa' : 'ora') + '.';
 }
-onAuthStateChanged(auth, u => {
-  if (u && !u.isAnonymous) {
-    $('login').style.display = 'none';
-    if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
-    ruota(); clearInterval(timer); timer = setInterval(ruota, 30000);
-  } else { clearInterval(timer); $('w').innerHTML = ''; $('s').textContent = 'Accedi con l\'account del bar'; $('login').style.display = 'flex'; }
+
+function startListen(){
+  if (unsub) return;
+  unsub = onValue(ref(db, 'qr/corrente'), (snap) => {
+    const v = snap.val() || {};
+    render(v.token || '', v.ts || 0);
+  }, (err) => {
+    $('s').textContent = 'Errore lettura QR';
+    $('s').className = 'err';
+    $('hint').textContent = (err && err.message) ? err.message : String(err);
+  });
+}
+
+onAuthStateChanged(auth, (u) => {
+  if (u) {
+    startListen();
+  } else {
+    signInAnonymously(auth).catch((e) => {
+      $('s').textContent = 'Connessione non riuscita';
+      $('s').className = 'err';
+      $('hint').textContent = 'Impossibile connettersi a Firebase. Controlla internet. Dettaglio: ' + (e && e.message ? e.message : e);
+    });
+  }
 });
-$('go').onclick = () => signInWithEmailAndPassword(auth, $('em').value.trim(), $('pw').value).catch(e => $('s').textContent = 'Login non riuscito: ' + e.message);
+
+// aggiorna etichetta "x sec fa"
+setInterval(() => { if (lastToken) { const age = lastTs ? Math.max(0, Math.floor((Date.now()-lastTs)/1000)) : 0; $('hint').textContent = 'Ultimo aggiornamento: ' + (lastTs ? age + 's fa' : 'ora') + '.'; } }, 1000);
+
+if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
 </script></body></html>

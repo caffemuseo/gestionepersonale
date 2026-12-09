@@ -4017,26 +4017,71 @@
     let qrScanAnimFrame = null;
     let pendingMobileVerificationMeta = null;
 
+    let venueQrPublisherTimer = null;
+    let venueQrPublishedToken = null;
+
+    async function publishVenueQrToken(force=false) {
+      // Pubblica il QR su Firebase (solo admin/bar loggato). Così i telefoni lo possono validare.
+      if (!window.FB || !FB.uid || !FB.isAdmin || !FB.isAdmin()) return null;
+      const now = Date.now();
+      // riusa token per 30s per evitare scritture eccessive
+      if (!force && venueQrPublishedToken && venueQrPublishedToken.ts && (now - venueQrPublishedToken.ts) < 30000) {
+        return venueQrPublishedToken.token;
+      }
+      const token = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2,'0')).join('');
+      try {
+        const prev = venueQrPublishedToken?.token || (await getCurrentQrPayload())?.token || null;
+        await FB.update({ 'qr/precedente': prev ? { token: prev } : null, 'qr/corrente': { token, ts: FB.now() } });
+        venueQrPublishedToken = { token, ts: now };
+        return token;
+      } catch (e) {
+        console.warn('publishVenueQrToken failed', e);
+        return null;
+      }
+    }
+
+    function startVenueQrPublisher() {
+      if (venueQrPublisherTimer) clearInterval(venueQrPublisherTimer);
+      // prova subito, poi ogni 30s
+      publishVenueQrToken(true).then(()=>updateVenueQrCanvas());
+      venueQrPublisherTimer = setInterval(() => { publishVenueQrToken(true).then(()=>updateVenueQrCanvas()); }, 30000);
+    }
+    function stopVenueQrPublisher() {
+      if (venueQrPublisherTimer) { clearInterval(venueQrPublisherTimer); venueQrPublisherTimer = null; }
+    }
+
     async function updateVenueQrCanvas() {
       const canvas = document.getElementById('venueQrCanvas');
       if (!canvas) return;
+
+      // Se admin è loggato, assicurati che il QR venga pubblicato automaticamente (niente login separato su qr-bar.html).
+      if (window.FB && FB.isAdmin && FB.isAdmin()) {
+        if (!venueQrPublisherTimer) startVenueQrPublisher();
+        // se non abbiamo ancora token locale, pubblica subito
+        if (!venueQrPublishedToken) await publishVenueQrToken(true);
+      }
+
       const payload = await getCurrentQrPayload();
-      const token = payload && payload.token ? String(payload.token) : '';
+      const token = (venueQrPublishedToken && venueQrPublishedToken.token) ? venueQrPublishedToken.token : (payload && payload.token ? String(payload.token) : '');
       if (!token) {
         const ctx = canvas.getContext('2d');
         if (ctx) ctx.clearRect(0,0,canvas.width,canvas.height);
         document.getElementById('venueQrTokenText').textContent = 'QR non disponibile';
-        document.getElementById('venueQrWindowLabel').textContent = 'Apri qr-bar.html sul tablet del locale (login bar) per generare il QR dinamico.';
-        document.getElementById('venueQrCountdown').textContent = 'In attesa del token da Firebase...';
+        const isAdmin = !!(window.FB && FB.isAdmin && FB.isAdmin());
+        document.getElementById('venueQrWindowLabel').textContent = isAdmin
+          ? 'Impossibile pubblicare il QR su Firebase. Controlla connessione/regole.'
+          : 'Per attivare il QR qui serve accesso Admin (una sola volta). In alternativa usa qr-bar.html già loggato sul tablet del locale.';
+        document.getElementById('venueQrCountdown').textContent = isAdmin ? 'Riprovo automaticamente...' : 'Apri Admin per attivare la generazione QR.';
         return;
       }
       QRGen.drawToCanvas(canvas, 'CMQR1|' + token, 8, 3);
       document.getElementById('venueQrTokenText').textContent = token;
-      const ageSec = payload.ts ? Math.max(0, Math.floor((Date.now() - payload.ts) / 1000)) : null;
+      const ageSec = venueQrPublishedToken?.ts ? Math.max(0, Math.floor((Date.now() - venueQrPublishedToken.ts) / 1000)) : (payload.ts ? Math.max(0, Math.floor((Date.now() - payload.ts) / 1000)) : null);
       document.getElementById('venueQrWindowLabel').textContent = ageSec == null
         ? 'QR valido (si rinnova ogni 30s)'
         : `QR valido (si rinnova ogni 30s) — aggiornato ${ageSec}s fa`;
-      const remSec = Math.max(0, Math.floor((payload.remainingMs || 30000) / 1000));
+      const remMs = venueQrPublishedToken?.ts ? Math.max(0, 30000 - ((Date.now() - venueQrPublishedToken.ts) % 30000)) : (payload.remainingMs || 30000);
+      const remSec = Math.max(0, Math.floor(remMs / 1000));
       const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
       const ss = String(remSec % 60).padStart(2, '0');
       document.getElementById('venueQrCountdown').textContent = `Prossimo cambio QR tra: ${mm}:${ss}`;
@@ -5359,6 +5404,8 @@
         document.getElementById('mieWrap').style.display = admin ? 'none' : 'block';
         if (admin) { hideGate(); stopMine(); }
         if (admin) {
+          // Admin loggato: pubblica automaticamente il QR dinamico (30s) su Firebase
+          try { if (typeof startVenueQrPublisher === 'function') startVenueQrPublisher(); } catch(e) { console.warn('QR publisher start failed', e); }
           const v = await FB.get('orari/privato');
           if (v) { state = { ...state, ...v }; normalizeState(); ensureDemandLoaded(); bootUi(); pushRemote(); }
           else { init(); pushRemote(); }   // primo avvio: carica i dati locali (o demo) e li pubblica
@@ -5403,6 +5450,7 @@
           });
           if (typeof pendingAdminAction === 'function') { const fn = pendingAdminAction; pendingAdminAction = null; fn(); }
         } else {
+          if (typeof stopVenueQrPublisher === 'function') stopVenueQrPublisher();
           showGate(); listenPub();
           const h = (location.hash || '').toLowerCase();
           const tabId = (h === '#turni') ? 'tab-turni' : 'tab-totem';
