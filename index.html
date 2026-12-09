@@ -1120,13 +1120,31 @@
                 <option value="no">Solo vuoti</option>
               </select>
             </div>
+            <div style="margin-top:8px;">
+              <label style="margin-bottom:4px;">Mese da generare (per generatore mensile)</label>
+              <input type="month" id="genMonth" />
+            </div>
           </div>
         </div>
       </div>
 
       <div class="gen-section">
         <h4>
-          <span>2. Fabbisogno & Rinforzi per singolo giorno (es. 10:00-14:00 Mercoledì e Venerdì)</span>
+          <span>2. Persone da usare nel generatore (modificabile)</span>
+          <span style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="toggleGenEmployees(true)">Tutti</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="toggleGenEmployees(false)">Nessuno</button>
+          </span>
+        </h4>
+        <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
+          Seleziona chi può essere assegnato automaticamente. Ferie/malattia, standby e giorni non disponibili vengono rispettati comunque.
+        </p>
+        <div id="genEmployeesPicker" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px;"></div>
+      </div>
+
+      <div class="gen-section">
+        <h4>
+          <span>3. Fabbisogno & Rinforzi per singolo giorno (es. 10:00-14:00 Mercoledì e Venerdì)</span>
           <span style="display:flex; gap:6px; flex-wrap:wrap;">
             <button type="button" class="btn btn-outline btn-sm" onclick="quickFillAllDays(1, 0)">Tutti a 1 pers.</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="applyActivityPreset('bar_rinforzo_mer_ven')">Es. Rinforzo 10-14 Mer/Ven</button>
@@ -1140,10 +1158,11 @@
       </div>
 
       <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px; flex-wrap:wrap;">
-        <button class="btn btn-outline" onclick="closeModal('autoGenModal')">Chiudi</button>
-        <button class="btn btn-primary" onclick="saveDemandOnly()">💾 Salva Solo Fabbisogno</button>
-        <button class="btn btn-auto" onclick="runAutoSchedule()">⚡ Salva & Genera Turni Auto</button>
-      </div>
+          <button class="btn btn-outline" onclick="closeModal('autoGenModal')">Chiudi</button>
+          <button class="btn btn-primary" onclick="saveDemandOnly()">Salva Solo Fabbisogno</button>
+          <button class="btn btn-auto" onclick="runAutoSchedule()">Genera Settimana (visibile)</button>
+          <button class="btn btn-success" onclick="runAutoScheduleMonth()">Genera Mese</button>
+        </div>
     </div>
   </div>
 
@@ -1409,6 +1428,34 @@
         <div>
           <label>PIN Marcatempo (4 cifre)</label>
           <input type="text" id="empPin" maxlength="6" inputmode="numeric" placeholder="es. 123456" />
+        </div>
+        <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:10px;">
+          <label style="color:#fff; margin-bottom:8px;">Disponibilità / Vincoli (per generatore turni)</label>
+          <div style="display:flex; gap:14px; flex-wrap:wrap; margin-bottom:8px;">
+            <label style="display:flex; align-items:center; gap:8px; margin:0; text-transform:none; font-size:0.85rem; color:#e2e8f0;">
+              <input type="checkbox" id="empStandby" /> In standby (non assegnare automaticamente)
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; margin:0; text-transform:none; font-size:0.85rem; color:#e2e8f0;">
+              <input type="checkbox" id="empCanExtra" checked /> Disponibile per straordinari/sostituzioni
+            </label>
+          </div>
+          <div style="margin-bottom:8px;">
+            <div style="font-size:0.76rem; color:var(--text-muted); margin-bottom:6px;">Non disponibile in questi giorni della settimana (oltre al riposo fisso):</div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; font-size:0.82rem; color:#cbd5e1;">
+              <label style="margin:0; text-transform:none;"><input type="checkbox" class="empUnavailDay" value="0"> Lun</label>
+              <label style="margin:0; text-transform:none;"><input type="checkbox" class="empUnavailDay" value="1"> Mar</label>
+              <label style="margin:0; text-transform:none;"><input type="checkbox" class="empUnavailDay" value="2"> Mer</label>
+              <label style="margin:0; text-transform:none;"><input type="checkbox" class="empUnavailDay" value="3"> Gio</label>
+              <label style="margin:0; text-transform:none;"><input type="checkbox" class="empUnavailDay" value="4"> Ven</label>
+              <label style="margin:0; text-transform:none;"><input type="checkbox" class="empUnavailDay" value="5"> Sab</label>
+              <label style="margin:0; text-transform:none;"><input type="checkbox" class="empUnavailDay" value="6"> Dom</label>
+            </div>
+          </div>
+          <div>
+            <label style="margin-bottom:4px;">Date specifiche NON disponibili (una per riga o separate da virgola, formato YYYY-MM-DD)</label>
+            <textarea id="empUnavailableDates" rows="2" placeholder="2026-04-12, 2026-04-13"></textarea>
+            <div style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;">Usa questo per "non può quel giorno". Ferie/Malattia vanno gestite dal pulsante Ferie &amp; Malattia (restano escluse dal generatore).</div>
+          </div>
         </div>
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
           <button class="btn btn-outline" onclick="closeModal('staffModal')">Annulla</button>
@@ -2445,7 +2492,7 @@
         { id: 'e2', name: 'Elena Ferri', role: 'Bar', contract: 32, maxDays: 5, fixedOff: -1, pin: '1212' },
         { id: 'e3', name: 'Giulia Verdi', role: 'Bar', contract: 16, maxDays: 4, fixedOff: -1, pin: '2222' },
         { id: 'e4', name: 'Sara Conti', role: 'Sala', contract: 24, maxDays: 4, fixedOff: -1, pin: '4444' },
-        { id: 'e5', name: 'Marco Neri', role: 'Cucina', contract: 40, maxDays: 5, fixedOff: -1, pin: '3333' }
+        { id: 'e5', name: 'Marco Neri', role: 'Cucina', contract: 40, maxDays: 5, fixedOff: -1, pin: '3333', standby:false, canExtra:true, unavailableWeekdays:[], unavailableDates:[] }
       ];
 
       state.demandConfig = {
@@ -2731,18 +2778,18 @@
       document.getElementById('genF1End').value = state.demandConfig.f1End || '15:00';
       document.getElementById('genF2Start').value = state.demandConfig.f2Start || '18:30';
       document.getElementById('genF2End').value = state.demandConfig.f2End || '23:30';
+      const gm = document.getElementById('genMonth');
+      if (gm && !gm.value) {
+        const base = (currentMonday instanceof Date ? new Date(currentMonday) : new Date());
+        base.setDate(base.getDate() + 3); // centro settimana visibile
+        gm.value = base.getFullYear() + '-' + String(base.getMonth()+1).padStart(2,'0');
+      }
 
       toggleGenF2AndCalendar();
+      renderGenEmployeesPicker();
+      renderDemandCalendar();
+      document.getElementById('scheduleAlertBox').style.display = 'none';
       document.getElementById('autoGenModal').classList.add('open');
-    }
-
-    function syncDemandConfigFromInputs() {
-      ensureDemandLoaded();
-      state.demandConfig.enableF2 = document.getElementById('genEnableF2').checked;
-      state.demandConfig.f1Start = document.getElementById('genF1Start').value || '07:00';
-      state.demandConfig.f1End = document.getElementById('genF1End').value || '15:00';
-      state.demandConfig.f2Start = document.getElementById('genF2Start').value || '18:30';
-      state.demandConfig.f2End = document.getElementById('genF2End').value || '23:30';
     }
 
     function toggleGenF2AndCalendar() {
@@ -2964,7 +3011,74 @@
       showToast('💾 Fabbisogno e rinforzi salvati!');
     }
 
+    function getSelectedGenEmployeeIds() {
+      const boxes = Array.from(document.querySelectorAll('.genEmpPick'));
+      if (!boxes.length) return state.employees.map(e => e.id); // default: tutti
+      return boxes.filter(b => b.checked).map(b => b.value);
+    }
+    function renderGenEmployeesPicker() {
+      const host = document.getElementById('genEmployeesPicker');
+      if (!host) return;
+      normalizeRoleCategories();
+      const prev = new Set(getSelectedGenEmployeeIds());
+      const firstRender = !host.dataset.ready;
+      host.innerHTML = (state.employees || []).map(emp => {
+        const checked = firstRender ? (!emp.standby) : prev.has(emp.id);
+        const flags = [];
+        if (emp.standby) flags.push('standby');
+        if (Array.isArray(emp.unavailableWeekdays) && emp.unavailableWeekdays.length) flags.push('vincoli sett.');
+        if (Array.isArray(emp.unavailableDates) && emp.unavailableDates.length) flags.push('date escluse');
+        if (emp.canExtra === false) flags.push('no extra');
+        const meta = flags.length ? flags.join(' · ') : 'disponibile';
+        return `
+          <label style="display:flex; gap:8px; align-items:flex-start; background:var(--bg-input); border:1px solid var(--border); border-radius:8px; padding:8px; cursor:pointer;">
+            <input type="checkbox" class="genEmpPick" value="${emp.id}" ${checked ? 'checked' : ''} style="margin-top:3px;">
+            <div>
+              <div style="font-weight:700; color:#fff; font-size:0.86rem;">${escapeHtml(emp.name || '')}</div>
+              <div style="font-size:0.72rem; color:var(--text-muted);">${escapeHtml(emp.role || 'Staff')} · ${meta}</div>
+            </div>
+          </label>`;
+      }).join('') || '<div style="color:var(--text-muted);">Nessun dipendente in anagrafica.</div>';
+      host.dataset.ready = '1';
+    }
+    function toggleGenEmployees(checked) {
+      document.querySelectorAll('.genEmpPick').forEach(cb => cb.checked = !!checked);
+    }
+
+    function isEmployeeUnavailableOnDate(emp, dayIdx, dateISO) {
+      if (emp.standby) return true;
+      if (Number(emp.fixedOff) === dayIdx) return true;
+      const days = Array.isArray(emp.unavailableWeekdays) ? emp.unavailableWeekdays.map(Number) : [];
+      if (days.includes(Number(dayIdx))) return true;
+      const dates = Array.isArray(emp.unavailableDates) ? emp.unavailableDates : [];
+      if (dates.includes(dateISO)) return true;
+      return false;
+    }
+
     function runAutoSchedule() {
+      runAutoScheduleForRange(getCurrentWeekDateISOs(), { closeModalAfter: true, label: 'Settimana' });
+    }
+
+    function runAutoScheduleMonth() {
+      const ym = (document.getElementById('genMonth')?.value || '').trim();
+      if (!/^\d{4}-\d{2}$/.test(ym)) return alert('Seleziona il mese da generare.');
+      const [y, m] = ym.split('-').map(Number);
+      const start = new Date(y, m - 1, 1);
+      const end = new Date(y, m, 0);
+      const dates = [];
+      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+        dates.push(formatDateISO(d));
+      }
+      runAutoScheduleForRange(dates, { closeModalAfter: true, label: 'Mese ' + ym });
+    }
+
+    function getCurrentWeekDateISOs() {
+      const arr = [];
+      for (let i = 0; i < 7; i++) arr.push(formatDateISO(addDays(currentMonday, i)));
+      return arr;
+    }
+
+    function runAutoScheduleForRange(dateISOs, opts = {}) {
       syncDemandConfigFromInputs();
       const enableF2 = state.demandConfig.enableF2;
       const allowSplit = enableF2 && (document.getElementById('genAllowSplit').value === 'yes');
@@ -2974,82 +3088,84 @@
       const f1End = state.demandConfig.f1End;
       const f2Start = enableF2 ? state.demandConfig.f2Start : '';
       const f2End = enableF2 ? state.demandConfig.f2End : '';
-
-      if (!f1Start || !f1End) {
-        alert('Inserisci gli orari della 1° fascia.');
-        return;
-      }
+      if (!f1Start || !f1End) { alert('Inserisci gli orari della 1ª fascia.'); return; }
 
       const f1Hours = calcDurationHours(f1Start, f1End);
       const f2Hours = enableF2 ? calcDurationHours(f2Start, f2End) : 0;
 
-      const tracker = {};
-      state.employees.forEach(emp => {
-        tracker[emp.id] = { assignedHours: 0, assignedDays: 0, splitCount: 0, workedYesterdayNight: false };
-      });
+      const selectedIds = new Set(getSelectedGenEmployeeIds());
+      const pool = (state.employees || []).filter(e => selectedIds.has(e.id));
+      if (pool.length === 0) { alert('Seleziona almeno una persona da usare nel generatore.'); return; }
 
-      state.employees.forEach(emp => {
-        for (let d = 0; d < 7; d++) {
-          const dISO = formatDateISO(addDays(currentMonday, d));
-          const existing = state.shifts[`${emp.id}_${dISO}`];
-          if (existing) {
-            if (existing.type === 'ferie' || existing.type === 'malattia') {
-              tracker[emp.id].assignedDays += 1;
-            } else if (!overwrite && existing.type === 'work') {
-              tracker[emp.id].assignedHours += getShiftHours(existing);
-              tracker[emp.id].assignedDays += 1;
-            }
+      const tracker = {};
+      pool.forEach(emp => { tracker[emp.id] = { assignedHours: 0, assignedDays: 0, splitCount: 0, workedYesterdayNight: false }; });
+
+      // preload tracker from existing work shifts in the same range (for overwrite=no / continuity)
+      pool.forEach(emp => {
+        dateISOs.forEach(dateISO => {
+          const s = state.shifts[`${emp.id}_${dateISO}`];
+          if (s && s.type === 'work') {
+            tracker[emp.id].assignedDays++;
+            tracker[emp.id].assignedHours += getShiftHours(s);
+            if (s.s1Start && s.s1End && s.s2Start && s.s2End) tracker[emp.id].splitCount++;
           }
-        }
+        });
       });
 
       const uncoveredWarnings = [];
-      const allRoles = ['Bar', 'Sala', 'Cucina', 'Extra'];
+      const sortedDates = dateISOs.slice().sort();
 
-      for (let d = 0; d < 7; d++) {
-        const dateISO = formatDateISO(addDays(currentMonday, d));
-        const dayDemand = state.weeklyDemand[d];
-        const boost = dayDemand.boost || { enabled: false, start: '10:00', end: '14:00', roles: {} };
-        const boostHours = boost.enabled ? calcDurationHours(boost.start, boost.end) : 0;
+      for (let di = 0; di < sortedDates.length; di++) {
+        const dateISO = sortedDates[di];
+        const dObj = new Date(dateISO + 'T00:00:00');
+        const d = dObj.getDay() === 0 ? 6 : dObj.getDay() - 1; // 0=Lun
+        const dem = state.weeklyDemand[d] || getDefaultWeeklyDemand()[d];
+        const dayRoles = getActiveRolesInStaff();
+        const boost = (dem && dem.boost) ? dem.boost : { enabled: false, start: '10:00', end: '14:00', roles: {} };
+        const boostHours = (boost.enabled ? calcDurationHours(boost.start, boost.end) : 0);
 
-        if (dayDemand.closed) {
-          state.employees.forEach(emp => {
+        const assignedToday = {};
+        pool.forEach(emp => assignedToday[emp.id] = { P: false, C: false, B: false });
+
+        // preserve existing assignments when overwrite=no (and also mark protected absences)
+        pool.forEach(emp => {
+          const s = state.shifts[`${emp.id}_${dateISO}`];
+          if (s && s.type === 'work') {
+            // rough slot marking by matching times
+            if (s.s1Start === f1Start && s.s1End === f1End) assignedToday[emp.id].P = true;
+            if (s.s1Start === f2Start && s.s1End === f2End) assignedToday[emp.id].C = true;
+            if (s.s2Start === f2Start && s.s2End === f2End) assignedToday[emp.id].C = true;
+            if (boost.enabled && ((s.s1Start === boost.start && s.s1End === boost.end) || (s.s2Start === boost.start && s.s2End === boost.end))) assignedToday[emp.id].B = true;
+          }
+        });
+
+        if (dem && dem.closed) {
+          pool.forEach(emp => {
             const key = `${emp.id}_${dateISO}`;
-            const curS = state.shifts[key];
-            if (curS && (curS.type === 'ferie' || curS.type === 'malattia')) return;
-            if (overwrite || !curS) {
-              state.shifts[key] = { type: 'off', s1Start: '', s1End: '', s2Start: '', s2End: '' };
-            }
-            tracker[emp.id].workedYesterdayNight = false;
+            const existing = state.shifts[key];
+            if (isProtectedAbsence(emp.id, dateISO) || isEmployeeUnavailableOnDate(emp, d, dateISO)) return;
+            if (!overwrite && existing) return;
+            state.shifts[key] = { type: 'off', s1Start: '', s1End: '', s2Start: '', s2End: '' };
           });
           continue;
         }
 
-        allRoles.forEach(role => {
-          const needP = Number(dayDemand.f1?.[role]) || 0;
-          const needC = enableF2 ? (Number(dayDemand.f2?.[role]) || 0) : 0;
-          const needB = boost.enabled ? (Number(boost.roles?.[role]) || 0) : 0;
+        dayRoles.forEach(role => {
+          const roleStaff = pool.filter(e => e.role === role);
+          if (roleStaff.length === 0) return;
 
-          const roleStaff = state.employees.filter(e => e.role === role);
-          if (roleStaff.length === 0 && (needP + needC + needB > 0)) {
-            uncoveredWarnings.push(`${DAYS_NAMES[d]} (${role}): richiesti ${needP + needC + needB} addetti ma 0 in anagrafica`);
-            return;
-          }
-
-          const assignedToday = {};
-          roleStaff.forEach(e => { assignedToday[e.id] = { P: false, C: false, B: false }; });
-
-          const isProtectedAbsence = (empId) => {
-            const curS = state.shifts[`${empId}_${dateISO}`];
-            return curS && (curS.type === 'ferie' || curS.type === 'malattia');
-          };
+          const needF1 = Number((dem.f1 && dem.f1[role]) || 0);
+          const needF2 = enableF2 ? Number((dem.f2 && dem.f2[role]) || 0) : 0;
+          const needBoost = (boost.enabled ? Number((boost.roles && boost.roles[role]) || 0) : 0);
 
           const getCandidates = (slotType) => {
             return roleStaff
               .filter(emp => {
-                if (isProtectedAbsence(emp.id)) return false;
+                if (isProtectedAbsence(emp.id, dateISO)) return false;
+                if (isEmployeeUnavailableOnDate(emp, d, dateISO)) return false;
                 const key = `${emp.id}_${dateISO}`;
-                if (!overwrite && state.shifts[key]) return false;
+                const existing = state.shifts[key];
+                if (!overwrite && existing) return false;
                 if (Number(emp.fixedOff) === d) return false;
 
                 const t = tracker[emp.id];
@@ -3066,108 +3182,121 @@
                 if (slotType === 'P' && t.workedYesterdayNight) return false;
 
                 const addH = slotType === 'P' ? f1Hours : (slotType === 'C' ? f2Hours : boostHours);
-                if (t.assignedHours + addH > emp.contract + 2) return false;
+                if (t.assignedHours + addH > Number(emp.contract || 0) + 0.01) return false;
 
                 return true;
               })
               .sort((a, b) => {
-                if (slotType === 'B') {
-                  if (a.contract !== b.contract) return a.contract - b.contract;
-                }
-                const aToday = (assignedToday[a.id].P || assignedToday[a.id].C) ? 1 : 0;
-                const bToday = (assignedToday[b.id].P || assignedToday[b.id].C) ? 1 : 0;
-                if (aToday !== bToday) return aToday - bToday;
-
-                const ratioA = tracker[a.id].assignedHours / (a.contract || 1);
-                const ratioB = tracker[b.id].assignedHours / (b.contract || 1);
-                return ratioA - ratioB;
+                const ta = tracker[a.id], tb = tracker[b.id];
+                const ra = ta.assignedHours / (Number(a.contract) || 1);
+                const rb = tb.assignedHours / (Number(b.contract) || 1);
+                if (ra !== rb) return ra - rb;
+                if (ta.assignedDays !== tb.assignedDays) return ta.assignedDays - tb.assignedDays;
+                return a.name.localeCompare(b.name);
               });
           };
 
-          if (needP > 0) {
-            const candsP = getCandidates('P');
-            let filledP = 0;
-            for (let i = 0; i < Math.min(needP, candsP.length); i++) {
-              const emp = candsP[i];
-              assignedToday[emp.id].P = true;
-              tracker[emp.id].assignedHours += f1Hours;
-              tracker[emp.id].assignedDays += 1;
-              filledP++;
+          const pick = (slotType, needed, label) => {
+            let got = 0;
+            for (let i = 0; i < needed; i++) {
+              const cands = getCandidates(slotType);
+              if (!cands.length) break;
+              const chosen = cands[0];
+              assignedToday[chosen.id][slotType] = true;
+              const addH = slotType === 'P' ? f1Hours : (slotType === 'C' ? f2Hours : boostHours);
+              if (!(assignedToday[chosen.id].P && !assignedToday[chosen.id].C && !assignedToday[chosen.id].B) || slotType !== 'P') {
+                // handled below by recompute
+              }
+              // recompute tracker lightly
+              got++;
             }
-            if (filledP < needP) {
-              uncoveredWarnings.push(`${DAYS_NAMES[d]} 1° Fascia (${role}): coperti ${filledP}/${needP}`);
+            if (got < needed) {
+              uncoveredWarnings.push(`${dateISO} (${role}) ${label}: ${got}/${needed}`);
             }
+          };
+
+          // Manual deterministic assignment loop (so state/tracker update correctly)
+          const assignSlot = (slotType, needed) => {
+            let got = 0;
+            for (let n = 0; n < needed; n++) {
+              const cands = getCandidates(slotType);
+              if (!cands.length) break;
+              const chosen = cands[0];
+              const wasWorking = assignedToday[chosen.id].P || assignedToday[chosen.id].C || assignedToday[chosen.id].B;
+              assignedToday[chosen.id][slotType] = true;
+              if (!wasWorking) tracker[chosen.id].assignedDays++;
+              const addH = slotType === 'P' ? f1Hours : (slotType === 'C' ? f2Hours : boostHours);
+              tracker[chosen.id].assignedHours += addH;
+              const didP = assignedToday[chosen.id].P;
+              const didC = assignedToday[chosen.id].C;
+              if (didP && didC) tracker[chosen.id].splitCount = Math.max(tracker[chosen.id].splitCount, 1);
+              got++;
+            }
+            return got;
+          };
+
+          const gotF1 = assignSlot('P', needF1);
+          if (gotF1 < needF1) uncoveredWarnings.push(`${dateISO} (${role}) Fascia 1: ${gotF1}/${needF1}`);
+          if (enableF2) {
+            const gotF2 = assignSlot('C', needF2);
+            if (gotF2 < needF2) uncoveredWarnings.push(`${dateISO} (${role}) Fascia 2: ${gotF2}/${needF2}`);
           }
-
-          if (boost.enabled && boost.start && boost.end && needB > 0) {
-            const candsB = getCandidates('B');
-            let filledB = 0;
-            for (let i = 0; i < Math.min(needB, candsB.length); i++) {
-              const emp = candsB[i];
-              assignedToday[emp.id].B = true;
-              tracker[emp.id].assignedHours += boostHours;
-              tracker[emp.id].assignedDays += 1;
-              filledB++;
-            }
-            if (filledB < needB) {
-              uncoveredWarnings.push(`${DAYS_NAMES[d]} Rinforzo ${boost.start}-${boost.end} (${role}): coperti ${filledB}/${needB}`);
-            }
+          if (needBoost > 0) {
+            const gotB = assignSlot('B', needBoost);
+            if (gotB < needBoost) uncoveredWarnings.push(`${dateISO} (${role}) Rinforzo ${boost.start}-${boost.end}: ${gotB}/${needBoost}`);
           }
+        });
 
-          if (enableF2 && f2Start && f2End && needC > 0) {
-            const candsC = getCandidates('C');
-            let filledC = 0;
-            for (let i = 0; i < Math.min(needC, candsC.length); i++) {
-              const emp = candsC[i];
-              const wasAlreadyWorking = assignedToday[emp.id].P;
-              assignedToday[emp.id].C = true;
-              tracker[emp.id].assignedHours += f2Hours;
-              if (!wasAlreadyWorking) tracker[emp.id].assignedDays += 1;
-              else tracker[emp.id].splitCount += 1;
-              filledC++;
+        // write day shifts for selected pool
+        pool.forEach(emp => {
+          const key = `${emp.id}_${dateISO}`;
+          const existing = state.shifts[key];
+          if (isProtectedAbsence(emp.id, dateISO)) return;
+          if (isEmployeeUnavailableOnDate(emp, d, dateISO)) {
+            if (overwrite && (!existing || existing.type === 'work' || existing.type === 'off')) {
+              state.shifts[key] = { type: 'off', s1Start: '', s1End: '', s2Start: '', s2End: '', note: 'Non disponibile' };
             }
-            if (filledC < needC) {
-              uncoveredWarnings.push(`${DAYS_NAMES[d]} 2° Fascia (${role}): coperti ${filledC}/${needC}`);
-            }
+            return;
           }
+          if (!overwrite && existing) return;
 
-          roleStaff.forEach(emp => {
-            if (isProtectedAbsence(emp.id)) return;
-            const key = `${emp.id}_${dateISO}`;
-            if (!overwrite && state.shifts[key]) return;
+          const didP = assignedToday[emp.id].P;
+          const didC = assignedToday[emp.id].C;
+          const didB = assignedToday[emp.id].B;
 
-            const didP = assignedToday[emp.id].P;
-            const didC = assignedToday[emp.id].C;
-            const didB = assignedToday[emp.id].B;
+          if (didB && !didP && !didC) {
+            state.shifts[key] = { type: 'work', s1Start: boost.start, s1End: boost.end, s2Start: '', s2End: '', isOvertime: false, overtimeNote: '', note: 'Rinforzo auto' };
+          } else if (didP && didC) {
+            state.shifts[key] = { type: 'work', s1Start: f1Start, s1End: f1End, s2Start: f2Start, s2End: f2End };
+          } else if (didP) {
+            state.shifts[key] = { type: 'work', s1Start: f1Start, s1End: f1End, s2Start: '', s2End: '' };
+          } else if (didC) {
+            state.shifts[key] = { type: 'work', s1Start: f2Start, s1End: f2End, s2Start: '', s2End: '' };
+          } else {
+            // only create off if no protected absence and no existing manual shift (or overwrite)
+            state.shifts[key] = { type: 'off', s1Start: '', s1End: '', s2Start: '', s2End: '' };
+          }
+        });
 
-            if (didB) {
-              state.shifts[key] = { type: 'work', s1Start: boost.start, s1End: boost.end, s2Start: '', s2End: '' };
-            } else if (didP && didC) {
-              state.shifts[key] = { type: 'work', s1Start: f1Start, s1End: f1End, s2Start: f2Start, s2End: f2End };
-            } else if (didP) {
-              state.shifts[key] = { type: 'work', s1Start: f1Start, s1End: f1End, s2Start: '', s2End: '' };
-            } else if (didC) {
-              state.shifts[key] = { type: 'work', s1Start: f2Start, s1End: f2End, s2Start: '', s2End: '' };
-            } else {
-              state.shifts[key] = { type: 'off', s1Start: '', s1End: '', s2Start: '', s2End: '' };
-            }
-
-            tracker[emp.id].workedYesterdayNight = didC;
-          });
+        // update workedYesterdayNight for next day
+        pool.forEach(emp => {
+          const s = state.shifts[`${emp.id}_${dateISO}`];
+          tracker[emp.id].workedYesterdayNight = !!(s && s.type === 'work' && ((s.s1Start === f2Start && s.s1End === f2End) || (s.s2Start === f2Start && s.s2End === f2End)));
         });
       }
 
       const alertBox = document.getElementById('scheduleAlertBox');
       if (uncoveredWarnings.length > 0) {
         alertBox.style.display = 'block';
-        alertBox.innerHTML = `⚠️ <b>Turni parzialmente scoperti (puoi usare il pulsante "🆘 Copri Turno" nella riga copertura per chiamare un collega in straordinario):</b><br>• ` + uncoveredWarnings.join('<br>• ');
+        const preview = uncoveredWarnings.slice(0, 30);
+        alertBox.innerHTML = `<b>Turni parzialmente scoperti (${uncoveredWarnings.length}):</b><br>• ` + preview.join('<br>• ') + (uncoveredWarnings.length > 30 ? '<br>• ...' : '');
       } else {
         alertBox.style.display = 'none';
       }
 
-      closeModal('autoGenModal');
+      if (opts.closeModalAfter) closeModal('autoGenModal');
       saveState();
-      showToast('⚡ Turni e rinforzi generati!');
+      showToast((opts.label || 'Turni') + ' generati!');
     }
 
     /* ==========================================================================
@@ -4737,30 +4866,32 @@
     function saveStaff() {
       const id = document.getElementById('editEmpId').value;
       const name = document.getElementById('empName').value.trim();
-      const role = document.getElementById('empRole').value.trim();
-      if (!role) return alert('Seleziona o crea una categoria.');
-      ensureRoleCategory(role);
+      normalizeRoleCategories();
+      const role = (document.getElementById('empRole').value || '').trim() || (state.roleCategories[0] || 'Staff');
       const contract = Number(document.getElementById('empContract').value) || 40;
       const maxDays = Number(document.getElementById('empMaxDays').value) || 5;
       const fixedOff = Number(document.getElementById('empFixedOff').value);
       const pin = document.getElementById('empPin').value.trim();
+      const standby = !!document.getElementById('empStandby').checked;
+      const canExtra = !!document.getElementById('empCanExtra').checked;
+      const unavailableWeekdays = Array.from(document.querySelectorAll('.empUnavailDay:checked')).map(cb => Number(cb.value)).filter(n => Number.isFinite(n));
+      const unavailableDates = Array.from(new Set((document.getElementById('empUnavailableDates').value || '')
+        .split(/[,
+;s]+/).map(x=>x.trim()).filter(Boolean)
+        .filter(x => /^d{4}-d{2}-d{2}$/.test(x))));
 
-      if (!name || !/^\d{4,6}$/.test(pin)) {
-        alert('Inserisci il nome e un PIN valido di 4-6 cifre (consigliate 6).');
-        return;
+      if (!name) return alert('Il nome è obbligatorio.');
+      if (!/^d{4,6}$/.test(pin)) return alert('Il PIN deve avere 4 o 6 cifre numeriche.');
+      if (state.employees.some(e => e.pin === pin && e.id !== id)) {
+        return alert('Questo PIN è già usato da un altro dipendente. Inserisci un PIN univoco.');
       }
 
-      const duplicatePinEmp = state.employees.find(e => e.pin === pin && e.id !== id);
-      if (duplicatePinEmp) {
-        alert(`❌ PIN già assegnato a ${duplicatePinEmp.name}! Ogni dipendente deve avere un PIN univoco obbligatorio.`);
-        return;
-      }
-
+      const payload = { name, role, contract, maxDays, fixedOff, pin, standby, canExtra, unavailableWeekdays, unavailableDates };
       if (id) {
         const idx = state.employees.findIndex(e => e.id === id);
-        if (idx !== -1) state.employees[idx] = { id, name, role, contract, maxDays, fixedOff, pin };
+        state.employees[idx] = { ...state.employees[idx], ...payload };
       } else {
-        state.employees.push({ id: 'emp_' + Date.now(), name, role, contract, maxDays, fixedOff, pin });
+        state.employees.push({ id: 'emp_' + Date.now(), ...payload });
       }
 
       closeModal('staffModal');
