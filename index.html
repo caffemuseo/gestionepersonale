@@ -3565,7 +3565,9 @@
       });
     }
 
+    let clockTimer = null;
     function startClock() {
+      if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
       const update = () => {
         const now = new Date();
         const cEl = document.getElementById('liveClock');
@@ -3576,7 +3578,16 @@
         });
       };
       update();
-      setInterval(update, 1000);
+      clockTimer = setInterval(update, 1000);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function showToast(msg) {
@@ -4271,7 +4282,6 @@
     function unlinkEmployeeDevice(empId) { showToast('Controllo dispositivo disattivato: modalità unica QR + PIN.'); }
 
     let currentScannedValidQrToken = null;
-    let /* legacy gps */ // legacy (non usato)
 
     function isThisDeviceAuthorizedTotem(){ return false; }
 
@@ -4876,12 +4886,11 @@
       const canExtra = !!document.getElementById('empCanExtra').checked;
       const unavailableWeekdays = Array.from(document.querySelectorAll('.empUnavailDay:checked')).map(cb => Number(cb.value)).filter(n => Number.isFinite(n));
       const unavailableDates = Array.from(new Set((document.getElementById('empUnavailableDates').value || '')
-        .split(/[,
-;s]+/).map(x=>x.trim()).filter(Boolean)
-        .filter(x => /^d{4}-d{2}-d{2}$/.test(x))));
+        .split(/[\s,;]+/).map(x => x.trim()).filter(Boolean)
+        .filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x))));
 
       if (!name) return alert('Il nome è obbligatorio.');
-      if (!/^d{4,6}$/.test(pin)) return alert('Il PIN deve avere 4 o 6 cifre numeriche.');
+      if (!/^\d{4,6}$/.test(pin)) return alert('Il PIN deve avere 4 o 6 cifre numeriche.');
       if (state.employees.some(e => e.pin === pin && e.id !== id)) {
         return alert('Questo PIN è già usato da un altro dipendente. Inserisci un PIN univoco.');
       }
@@ -5406,6 +5415,7 @@
     function startRemote() {
       if (started) return;
       started = true;
+      try { startClock(); } catch (e) { console.warn(e); }
       setupEmployeeUi();
       setupTimbra();
       setupMie();
