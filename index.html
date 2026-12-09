@@ -231,6 +231,9 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
+    .emp-terminated { opacity: 0.55; filter: grayscale(1); }
+    .emp-terminated td { color: #94a3b8; }
+    .badge-terminated { background: rgba(148,163,184,0.2); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.45); }
     .badge-default { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
     .badge-Cucina { background: rgba(249, 115, 22, 0.2); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.4); }
     .badge-Sala { background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.4); }
@@ -1386,14 +1389,14 @@
                     <div>
             <label>Categoria / Ruolo</label>
             <div style="display:flex; gap:6px; align-items:center;">
-              <select id="empRole" style="flex:1;"></select>
+              <input type="text" id="empRole" list="empRoleList" autocomplete="off" placeholder="Scrivi il ruolo (es. Cassiere, Magazziniere, Operatore...)" style="flex:1;" /><datalist id="empRoleList"></datalist>
             </div>
             <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
               <button type="button" class="btn btn-outline btn-sm" onclick="addRoleCategoryPrompt()">+ Categoria</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="renameRoleCategoryPrompt()">Rinomina</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="deleteRoleCategoryPrompt()">Elimina</button>
             </div>
-            <div style="font-size:0.74rem; color:var(--text-muted); margin-top:6px;">Puoi aggiungere/modificare categorie in base alla tua attività (es. Reception, Banconista, Magazzino...).</div>
+            <div style="font-size:0.74rem; color:var(--text-muted); margin-top:6px;">Scrivi liberamente il ruolo (es. Reception, Banconista, Magazzino, Operatore...): se è nuovo viene creato in automatico. Con Rinomina lo cambi per tutti.</div>
           </div>
           <div>
             <label>Ore Contratto / Sett.</label>
@@ -1428,6 +1431,16 @@
         <div>
           <label>PIN Marcatempo (4 cifre)</label>
           <input type="text" id="empPin" maxlength="6" inputmode="numeric" placeholder="es. 123456" />
+        </div>
+        <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:10px;">
+          <label style="display:flex; align-items:center; gap:8px; margin:0; text-transform:none; font-size:0.9rem; color:#fff;">
+            <input type="checkbox" id="empTerminated" onchange="document.getElementById('empTermDateWrap').style.display = this.checked ? 'block' : 'none'" /> 🚪 Licenziato / cessato
+          </label>
+          <div id="empTermDateWrap" style="display:none; margin-top:8px;">
+            <label>Data fine rapporto</label>
+            <input type="date" id="empTermDate" />
+            <div style="font-size:0.74rem; color:var(--text-muted); margin-top:6px;">Diventa grigio e non viene più usato per turni, timbrature e accesso. Turni, ore e timbrature passate restano nello storico e nei report.</div>
+          </div>
         </div>
         <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:10px;">
           <label style="color:#fff; margin-bottom:8px;">Disponibilità / Vincoli (per generatore turni)</label>
@@ -1697,8 +1710,6 @@
         const o = {};
         roles.forEach((r) => { o[r] = (r.toLowerCase() === String(mainRole).toLowerCase() ? fillFirst : 0); });
         if (!(mainRole in o)) o[mainRole] = fillFirst;
-        // compat legacy keys
-        ['Bar','Sala','Cucina','Extra'].forEach(r=>{ if(!(r in o)) o[r]=0; });
         return o;
       };
       const days = {};
@@ -1735,19 +1746,18 @@
       }
       for (let d = 0; d < 7; d++) {
         if (!state.weeklyDemand[d]) {
-          state.weeklyDemand[d] = {
-            closed: false,
-            f1: { Cucina: 0, Sala: 0, Bar: 1, Extra: 0 },
-            f2: { Cucina: 0, Sala: 0, Bar: 0, Extra: 0 },
-            boost: { enabled: false, start: '10:00', end: '14:00', roles: { Cucina: 0, Sala: 0, Bar: 0, Extra: 0 } }
-          };
+          const dd = getDefaultWeeklyDemand()[d];
+          dd.boost.enabled = false;
+          state.weeklyDemand[d] = dd;
         }
+        if (!state.weeklyDemand[d].f1) state.weeklyDemand[d].f1 = {};
+        if (!state.weeklyDemand[d].f2) state.weeklyDemand[d].f2 = {};
         if (!state.weeklyDemand[d].boost) {
           state.weeklyDemand[d].boost = {
             enabled: false,
             start: '10:00',
             end: '14:00',
-            roles: { Cucina: 0, Sala: 0, Bar: 0, Extra: 0 }
+            roles: {}
           };
         }
       }
@@ -2491,11 +2501,11 @@
 
     function seedDemoData() {
       state.employees = [
-        { id: 'e1', name: 'Luca Bianchi', role: 'Bar', contract: 40, maxDays: 5, fixedOff: 0, pin: '1111' },
-        { id: 'e2', name: 'Elena Ferri', role: 'Bar', contract: 32, maxDays: 5, fixedOff: -1, pin: '1212' },
-        { id: 'e3', name: 'Giulia Verdi', role: 'Bar', contract: 16, maxDays: 4, fixedOff: -1, pin: '2222' },
-        { id: 'e4', name: 'Sara Conti', role: 'Sala', contract: 24, maxDays: 4, fixedOff: -1, pin: '4444' },
-        { id: 'e5', name: 'Marco Neri', role: 'Cucina', contract: 40, maxDays: 5, fixedOff: -1, pin: '3333', standby:false, canExtra:true, unavailableWeekdays:[], unavailableDates:[] }
+        { id: 'e1', name: 'Luca Bianchi', role: 'Staff', contract: 40, maxDays: 5, fixedOff: 0, pin: '1111' },
+        { id: 'e2', name: 'Elena Ferri', role: 'Staff', contract: 32, maxDays: 5, fixedOff: -1, pin: '1212' },
+        { id: 'e3', name: 'Giulia Verdi', role: 'Staff', contract: 16, maxDays: 4, fixedOff: -1, pin: '2222' },
+        { id: 'e4', name: 'Sara Conti', role: 'Staff', contract: 24, maxDays: 4, fixedOff: -1, pin: '4444' },
+        { id: 'e5', name: 'Marco Neri', role: 'Responsabile', contract: 40, maxDays: 5, fixedOff: -1, pin: '3333', standby:false, canExtra:true, unavailableWeekdays:[], unavailableDates:[] }
       ];
 
       state.demandConfig = {
@@ -2699,7 +2709,7 @@
        ========================================================================== */
     function openAbsenceModal(preEmpId = null, preDateStr = null) {
       const sel = document.getElementById('absEmp');
-      sel.innerHTML = state.employees.map(e => `<option value="${e.id}">${e.name} (${e.role})</option>`).join('');
+      sel.innerHTML = activeEmployees().map(e => `<option value="${e.id}">${e.name} (${e.role})</option>`).join('');
       if (preEmpId) sel.value = preEmpId;
 
       const defaultDate = preDateStr || formatDateISO(new Date());
@@ -2930,7 +2940,7 @@
       ensureDemandLoaded();
       state.weeklyDemand[dayIdx].boost.enabled = enabled;
       if (enabled) {
-        const mainRole = getActiveRolesInStaff()[0] || 'Bar';
+        const mainRole = getActiveRolesInStaff()[0] || 'Staff';
         const hasAny = Object.values(state.weeklyDemand[dayIdx].boost.roles || {}).some(v => Number(v) > 0);
         if (!hasAny) {
           state.weeklyDemand[dayIdx].boost.roles[mainRole] = 1;
@@ -2974,7 +2984,7 @@
     function applyActivityPreset(type) {
       ensureDemandLoaded();
       const f2Check = document.getElementById('genEnableF2');
-      const mainRole = getActiveRolesInStaff()[0] || 'Bar';
+      const mainRole = getActiveRolesInStaff()[0] || 'Staff';
 
       if (type === 'bar_mattina') {
         f2Check.checked = false;
@@ -3027,7 +3037,7 @@
 
     function getSelectedGenEmployeeIds() {
       const boxes = Array.from(document.querySelectorAll('.genEmpPick'));
-      if (!boxes.length) return state.employees.map(e => e.id); // default: tutti
+      if (!boxes.length) return activeEmployees().map(e => e.id); // default: tutti gli attivi
       return boxes.filter(b => b.checked).map(b => b.value);
     }
     function renderGenEmployeesPicker() {
@@ -3036,7 +3046,7 @@
       normalizeRoleCategories();
       const prev = new Set(getSelectedGenEmployeeIds());
       const firstRender = !host.dataset.ready;
-      host.innerHTML = (state.employees || []).map(emp => {
+      host.innerHTML = activeEmployees().map(emp => {
         const checked = firstRender ? (!emp.standby) : prev.has(emp.id);
         const flags = [];
         if (emp.standby) flags.push('standby');
@@ -3064,7 +3074,12 @@
       return !!(sh && ['ferie', 'permesso', 'malattia'].includes(sh.type));
     }
 
+    function isActiveEmp(e) { return !(e && e.terminated); }
+    function activeEmployees() { return (state.employees || []).filter(isActiveEmp); }
+    function fmtItDate(iso) { return iso ? iso.split('-').reverse().join('/') : ''; }
+
     function isEmployeeUnavailableOnDate(emp, dayIdx, dateISO) {
+      if (emp.terminated) return true;
       if (emp.standby) return true;
       if (Number(emp.fixedOff) === dayIdx) return true;
       const days = Array.isArray(emp.unavailableWeekdays) ? emp.unavailableWeekdays.map(Number) : [];
@@ -3113,7 +3128,7 @@
       const f2Hours = enableF2 ? calcDurationHours(f2Start, f2End) : 0;
 
       const selectedIds = new Set(getSelectedGenEmployeeIds());
-      const pool = (state.employees || []).filter(e => selectedIds.has(e.id));
+      const pool = (state.employees || []).filter(e => isActiveEmp(e) && selectedIds.has(e.id));
       if (pool.length === 0) { alert('Seleziona almeno una persona da usare nel generatore.'); return; }
 
       {
@@ -3402,7 +3417,7 @@
        ========================================================================== */
     function openSwapRequestModal(preEmpId = null, preDateStr = null) {
       const reqSel = document.getElementById('swapRequester');
-      reqSel.innerHTML = state.employees.map(e => `<option value="${e.id}">${e.name} (${e.role})</option>`).join('');
+      reqSel.innerHTML = activeEmployees().map(e => `<option value="${e.id}">${e.name} (${e.role})</option>`).join('');
       if (preEmpId) reqSel.value = preEmpId;
 
       document.getElementById('swapNote').value = '';
@@ -3442,7 +3457,7 @@
       const reqEmp = state.employees.find(e => e.id === reqId);
       const targetSel = document.getElementById('swapTarget');
 
-      const others = state.employees.filter(e => e.id !== reqId);
+      const others = state.employees.filter(e => e.id !== reqId && isActiveEmp(e));
       others.sort((a, b) => (a.role === reqEmp.role ? -1 : 1));
 
       targetSel.innerHTML = others.map(col => {
@@ -3787,6 +3802,10 @@
 
       // RIGHE DIPENDENTI
       state.employees.forEach(emp => {
+        if (emp.terminated) {
+          const hasAny = Array.from({ length: 7 }, (_, i) => state.shifts[`${emp.id}_${formatDateISO(addDays(currentMonday, i))}`]).some(x => x && x.type !== 'off');
+          if (!hasAny) return;
+        }
         let weekHours = 0;
         let otHours = 0;
         let workDays = 0;
@@ -3810,14 +3829,14 @@
         const status = getEmployeeClockStatus(emp.id);
         const overClass = weekHours > emp.contract ? 'over' : '';
 
-        html += `<tr>
+        html += `<tr class="${emp.terminated ? 'emp-terminated' : ''}">
           <td>
             <div class="emp-cell-info">
               <div class="emp-name">
                 <span class="status-dot ${status.inService ? 'online' : ''}" title="${status.inService ? 'In servizio ora' : 'Fuori servizio'}"></span>
                 ${emp.name}
               </div>
-              <div><span class="badge badge-default">${emp.role}</span></div>
+              <div><span class="badge badge-default">${emp.role}</span>${emp.terminated ? ` <span class="badge badge-terminated">Cessato${emp.terminatedDate ? ' ' + fmtItDate(emp.terminatedDate) : ''}</span>` : ''}</div>
               <div class="hours-progress ${overClass}">
                 Ore: <b>${formatHours(weekHours)}</b> / ${emp.contract}h (${workDays} gg${absDays > 0 ? ` + ${absDays} ass.` : ''})
                 ${otHours > 0 ? `<br><span style="color:#fdba74; font-weight:700;">⚡ Straord./Sost.: ${formatHours(otHours)}</span>` : ''}
@@ -4018,7 +4037,7 @@
       const prevMon = addDays(currentMonday, -7);
       let copied = 0;
 
-      state.employees.forEach(emp => {
+      activeEmployees().forEach(emp => {
         for (let i = 0; i < 7; i++) {
           const prevDate = formatDateISO(addDays(prevMon, i));
           const currDate = formatDateISO(addDays(currentMonday, i));
@@ -4043,7 +4062,7 @@
       const sunday = addDays(currentMonday, 6);
       let lines = [`📅 *TURNI SETTIMANA ${currentMonday.getDate()}/${currentMonday.getMonth()+1} - ${sunday.getDate()}/${sunday.getMonth()+1}*`, ''];
 
-      state.employees.forEach(emp => {
+      activeEmployees().forEach(emp => {
         lines.push(`👤 *${emp.name}* (${emp.role})`);
         for (let i = 0; i < 7; i++) {
           const d = addDays(currentMonday, i);
@@ -4116,7 +4135,7 @@
       }
 
       const grid = document.getElementById('totemGrid');
-      grid.innerHTML = state.employees.map(emp => {
+      grid.innerHTML = activeEmployees().map(emp => {
         const st = getEmployeeClockStatus(emp.id);
         const lastTime = st.lastPunch
           ? new Date(st.lastPunch.timestamp).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
@@ -4382,7 +4401,7 @@
       currentScannedValidQrToken = null;
 
       const sel = document.getElementById('mobPunchEmpSelect');
-      sel.innerHTML = state.employees.map(e => {
+      sel.innerHTML = activeEmployees().map(e => {
         const st = getEmployeeClockStatus(e.id);
         return `<option value="${e.id}">${e.name} (${e.role}) - [${st.inService ? 'IN SERVIZIO (uscita)' : 'FUORI (entrata)'}]</option>`;
       }).join('');
@@ -4642,7 +4661,7 @@
     function openManualPunchModal() {
       requireAdmin(() => {
         const sel = document.getElementById('mpEmp');
-        sel.innerHTML = state.employees.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+        sel.innerHTML = state.employees.map(e => `<option value="${e.id}">${e.name}${e.terminated ? ' (cessato)' : ''}</option>`).join('');
         const now = new Date();
         now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
         document.getElementById('mpDateTime').value = now.toISOString().slice(0, 16);
@@ -4734,7 +4753,9 @@
        11. REPORT MENSILE (ORE, STRAORDINARI, FERIE, MALATTIA INPS) & EXPORT CSV
        ========================================================================== */
     function getMonthlyStats(yearMonth) {
-      return state.employees.map(emp => {
+      const hasMonthData = emp => Object.keys(state.shifts).some(k => k.startsWith(emp.id + '_' + yearMonth) && state.shifts[k].type !== 'off')
+        || (state.punches || []).some(p => p.empId === emp.id && ymLocal(p.timestamp) === yearMonth);
+      return state.employees.filter(emp => !emp.terminated || hasMonthData(emp)).map(emp => {
         let plannedHours = 0;
         let overtimeHours = 0;
         let ferieDays = 0;
@@ -4828,8 +4849,8 @@
 
       document.getElementById('reportTableBody').innerHTML = stats.map(s => {
         return `
-          <tr>
-            <td><b>${s.emp.name}</b></td>
+          <tr class="${s.emp.terminated ? 'emp-terminated' : ''}">
+            <td><b>${s.emp.name}</b>${s.emp.terminated ? ' <span class="badge badge-terminated">Cessato</span>' : ''}</td>
             <td><span class="badge badge-default">${s.emp.role}</span></td>
             <td>${s.emp.contract}h / sett</td>
             <td>${formatHours(s.plannedHours)}</td>
@@ -4871,17 +4892,18 @@
       const authLbl = document.getElementById('totemDeviceAuthStatus');
       if (authLbl) authLbl.textContent = 'Modalità unica attiva: QR dinamico + PIN. Nessun GPS, nessuna foto, nessun vincolo dispositivo.';
 
-      document.getElementById('staffTableBody').innerHTML = state.employees.map(emp => {
+      const orderedStaff = [...state.employees.filter(isActiveEmp), ...state.employees.filter(e => e.terminated)];
+      document.getElementById('staffTableBody').innerHTML = orderedStaff.map(emp => {
         const offIdx = Number(emp.fixedOff);
         const offLabel = (offIdx >= 0 && offIdx <= 6) ? DAYS_FULL[offIdx] : 'A rotazione';
         return `
-          <tr>
-            <td><b>${escapeHtml(emp.name || '')}</b></td>
+          <tr class="${emp.terminated ? 'emp-terminated' : ''}">
+            <td><b>${escapeHtml(emp.name || '')}</b>${emp.terminated ? ` <span class="badge badge-terminated">Cessato${emp.terminatedDate ? ' ' + fmtItDate(emp.terminatedDate) : ''}</span>` : ''}</td>
             <td><span class="badge badge-default">${escapeHtml(emp.role || 'Staff')}</span></td>
             <td>${emp.contract} ore</td>
             <td>${emp.maxDays || 5} gg / sett</td>
             <td>${offLabel}</td>
-            <td><code style="background:#0b1120; padding:4px 8px; border-radius:6px;">${escapeHtml(emp.pin || '')}</code></td>
+            <td>${emp.terminated ? '—' : `<code style="background:#0b1120; padding:4px 8px; border-radius:6px;">${escapeHtml(emp.pin || '')}</code>`}</td>
             <td>
               <button class="btn btn-outline btn-sm" onclick="openStaffModal('${emp.id}')">Modifica</button>
               <button class="btn btn-danger btn-sm" onclick="deleteStaff('${emp.id}')">Elimina</button>
@@ -4903,7 +4925,13 @@
         document.getElementById('empMaxDays').value = emp.maxDays || 5;
         document.getElementById('empFixedOff').value = emp.fixedOff !== undefined ? emp.fixedOff : -1;
         document.getElementById('empPin').value = emp.pin;
+        document.getElementById('empTerminated').checked = !!emp.terminated;
+        document.getElementById('empTermDate').value = emp.terminatedDate || '';
+        document.getElementById('empTermDateWrap').style.display = emp.terminated ? 'block' : 'none';
       } else {
+        document.getElementById('empTerminated').checked = false;
+        document.getElementById('empTermDate').value = '';
+        document.getElementById('empTermDateWrap').style.display = 'none';
         document.getElementById('staffModalTitle').textContent = 'Nuovo Dipendente';
         document.getElementById('editEmpId').value = '';
         document.getElementById('empName').value = '';
@@ -4928,6 +4956,7 @@
       const contract = Number(document.getElementById('empContract').value) || 40;
       const maxDays = Number(document.getElementById('empMaxDays').value) || 5;
       const fixedOff = Number(document.getElementById('empFixedOff').value);
+      ensureRoleCategory(role);
       const pin = document.getElementById('empPin').value.trim();
       const standby = !!document.getElementById('empStandby').checked;
       const canExtra = !!document.getElementById('empCanExtra').checked;
@@ -4942,7 +4971,9 @@
         return alert('Questo PIN è già usato da un altro dipendente. Inserisci un PIN univoco.');
       }
 
-      const payload = { name, role, contract, maxDays, fixedOff, pin, standby, canExtra, unavailableWeekdays, unavailableDates };
+      const terminated = !!document.getElementById('empTerminated').checked;
+      let terminatedDate = terminated ? (document.getElementById('empTermDate').value || formatDateISO(new Date())) : '';
+      const payload = { name, role, contract, maxDays, fixedOff, pin, standby, canExtra, unavailableWeekdays, unavailableDates, terminated, terminatedDate };
       if (id) {
         const idx = state.employees.findIndex(e => e.id === id);
         state.employees[idx] = { ...state.employees[idx], ...payload };
@@ -4956,7 +4987,7 @@
     }
 
     function deleteStaff(empId) {
-      if (!confirm('Eliminare questo dipendente?')) return;
+      if (!confirm('Eliminare DEFINITIVAMENTE questo dipendente? Perderai anche il suo storico (turni e ore).\n\nSe è solo uscito dall\'azienda usa "Modifica" e spunta "Licenziato / cessato": resta nello storico.')) return;
       state.employees = state.employees.filter(e => e.id !== empId);
       saveState();
       showToast('Dipendente eliminato');
@@ -5147,7 +5178,7 @@
     const clone = o => JSON.parse(JSON.stringify(o));
 
     function normalizeRoleCategories() {
-      const defaults = ['Reception','Sala','Cucina','Bar','Magazzino','Pulizie'];
+      const defaults = ['Staff'];
       const fromEmployees = (state.employees||[]).map(e => String((e&&e.role)||'').trim()).filter(Boolean);
       const raw = Array.isArray(state.roleCategories) && state.roleCategories.length ? state.roleCategories : defaults;
       const merged = [...raw, ...fromEmployees].map(v => String(v||'').trim()).filter(Boolean);
@@ -5175,12 +5206,14 @@
       const selEl = document.getElementById('empRole');
       if(!selEl) return;
       const val = selected !== undefined ? selected : selEl.value;
-      selEl.innerHTML = renderRoleCategoryOptions(val);
-      if(val) selEl.value = val;
+      normalizeRoleCategories();
+      const dl = document.getElementById('empRoleList');
+      if (dl) dl.innerHTML = state.roleCategories.map(r => '<option value="' + escapeHtml(r) + '"></option>').join('');
+      selEl.value = val || '';
     }
 
     window.addRoleCategoryPrompt = function(){
-      const name = prompt('Nome nuova categoria (es. Reception, Magazzino, Banconista):');
+      const name = prompt('Nome nuovo ruolo (es. Reception, Magazzino, Banconista):');
       if(name === null) return;
       const v = name.trim();
       if(!v) return;
@@ -5251,14 +5284,16 @@
 
     function buildPublic() {
       const shifts = {};
+      const termIds = new Set((state.employees || []).filter(e => e.terminated).map(e => e.id));
       Object.entries(state.shifts).forEach(([k, s]) => {
+        if (termIds.has(k.slice(0, k.lastIndexOf('_')))) return;
         // ferie e malattia diventano un generico "assente": niente dati sanitari ai colleghi
         shifts[k] = (s.type === 'ferie' || s.type === 'malattia')
           ? { type: 'ferie', s1Start: '', s1End: '', s2Start: '', s2End: '' }
           : { type: s.type, s1Start: s.s1Start || '', s1End: s.s1End || '', s2Start: s.s2Start || '', s2End: s.s2End || '' };
       });
       return {
-        employees: state.employees.map(e => ({ id: e.id, name: e.name, role: e.role, contract: 0, maxDays: 5, fixedOff: -1 })),
+        employees: state.employees.filter(isActiveEmp).map(e => ({ id: e.id, name: e.name, role: e.role, contract: 0, maxDays: 5, fixedOff: -1 })),
         shifts,
         swaps: state.swaps.map(s => ({ id: s.id, dateStr: s.dateStr, fromEmpId: s.fromEmpId, toEmpId: s.toEmpId, status: s.status, note: s.note || '' })),
         demandConfig: state.demandConfig || {},
@@ -5273,10 +5308,11 @@
         try {
           const full = clone(state); delete full.adminPasswordHash;
           full.punches = (full.punches || []).filter(p => !String(p.id).startsWith('fb_'));
-          const upd = { 'orari/pubblico': clone(buildPublic()) }, cur = {};
+          const upd = { 'orari/pubblico': clone(buildPublic()) }, cur = {}, keepNomi = {};
           // PIN scelti dal titolare -> accesso e timbratura (su Firebase solo l'impronta del PIN)
           for (const e of state.employees) {
             const s = slugN(e.name);
+            if (e.terminated) { if (s.length >= 2) { upd[`nomi/${s}`] = e.name; keepNomi[s] = 1; } continue; }
             if (s.length < 2 || !/^\d{4,6}$/.test(e.pin || '')) continue;
             cur[s] = 1;
             upd[`operatori/${s}/nome`] = e.name;
@@ -5287,7 +5323,7 @@
             (state.absenceReqs || []).filter(a => a.empId === e.id).forEach(a => ass[key(a.id)] = { dal: a.dal, al: a.al, tipo: a.tipo, note: a.note || '', stato: a.status, ts: a.createdAt || 0 });
             upd[`orari/mie/${s}`] = { corr, ass, agg: Date.now() };
           }
-          (state.opSlugs || []).forEach(s => { if (!cur[s]) { upd[`operatori/${s}`] = null; upd[`nomi/${s}`] = null; upd[`orari/mie/${s}`] = null; } });
+          (state.opSlugs || []).forEach(s => { if (!cur[s]) { upd[`operatori/${s}`] = null; if (!keepNomi[s]) upd[`nomi/${s}`] = null; upd[`orari/mie/${s}`] = null; } });
           state.opSlugs = full.opSlugs = Object.keys(cur);
           upd['orari/privato'] = full;
           await FB.update(upd);

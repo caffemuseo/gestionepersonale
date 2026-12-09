@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pwa-personale-v23';
+const CACHE_NAME = 'pwa-personale-v24';
 const ASSETS = ['./', './index.html', './orari.html', './qr-bar.html', './pureqr.js', './jsQR.js', './manifest.json', './firebase-sync.js', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', (event) => {
