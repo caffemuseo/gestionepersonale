@@ -860,7 +860,7 @@
 
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
           <button class="btn btn-warning btn-sm" id="btnUnlockTurniAdmin" onclick="requireAdmin(() => renderSchedule())">🔓 Sblocca Modifica Turni (Admin)</button>
-          <button class="btn btn-auto admin-only-ctrl" onclick="handleCoverageClick()">⚡ Fabbisogno & Rinforzi Auto</button>
+          <button class="btn btn-auto admin-only-ctrl" onclick="handleCoverageClick()">⚡ Genera turni</button>
           <button class="btn btn-sick admin-only-ctrl" onclick="openAbsenceModal()">🏖️/🤒 Ferie & Malattia</button>
           <button class="btn btn-outline admin-only-ctrl" onclick="copyPrevWeek()">📋 Copia Sett. Scorsa</button>
           <button class="btn btn-primary" onclick="copyWhatsAppSummary()">💬 Copia per WhatsApp</button>
@@ -1071,7 +1071,7 @@
   <div class="modal-backdrop" id="autoGenModal">
     <div class="modal modal-xl">
       <div class="modal-header">
-        <div class="modal-title">⚡ Calendario Fabbisogno, Rinforzi Giornalieri & Turni Auto</div>
+        <div class="modal-title">⚡ Genera turni · Fabbisogno e Rinforzi</div>
         <button class="close-modal" onclick="closeModal('autoGenModal')">&times;</button>
       </div>
 
@@ -1160,8 +1160,8 @@
       <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px; flex-wrap:wrap;">
           <button class="btn btn-outline" onclick="closeModal('autoGenModal')">Chiudi</button>
           <button class="btn btn-primary" onclick="saveDemandOnly()">Salva Solo Fabbisogno</button>
-          <button class="btn btn-auto" onclick="runAutoSchedule()">Genera Settimana (visibile)</button>
-          <button class="btn btn-success" onclick="runAutoScheduleMonth()">Genera Mese</button>
+          <button class="btn btn-auto" onclick="runAutoSchedule()">Genera turni Settimana</button>
+          <button class="btn btn-success" onclick="runAutoScheduleMonth()">Genera turni Mese</button>
         </div>
     </div>
   </div>
@@ -1691,9 +1691,12 @@
       const roles = (state && Array.isArray(state.roleCategories) && state.roleCategories.length)
         ? state.roleCategories
         : ['Staff'];
+      const staffRole = String(((state && state.employees || []).find(e => e && e.role) || {}).role || '').trim();
+      const mainRole = staffRole || roles[0];
       const makeRoleMap = (fillFirst=0) => {
         const o = {};
-        roles.forEach((r,i)=>{ o[r] = (i===0 ? fillFirst : 0); });
+        roles.forEach((r) => { o[r] = (r.toLowerCase() === String(mainRole).toLowerCase() ? fillFirst : 0); });
+        if (!(mainRole in o)) o[mainRole] = fillFirst;
         // compat legacy keys
         ['Bar','Sala','Cucina','Extra'].forEach(r=>{ if(!(r in o)) o[r]=0; });
         return o;
@@ -2771,6 +2774,17 @@
     /* ==========================================================================
        4. CALENDARIO FABBISOGNO, RINFORZI GIORNALIERI & GENERATORE TURNI AUTO
        ========================================================================== */
+    function syncDemandConfigFromInputs() {
+      ensureDemandLoaded();
+      const g = id => document.getElementById(id);
+      const cfg = state.demandConfig;
+      if (g('genEnableF2')) cfg.enableF2 = !!g('genEnableF2').checked;
+      if (g('genF1Start') && g('genF1Start').value) cfg.f1Start = g('genF1Start').value;
+      if (g('genF1End') && g('genF1End').value) cfg.f1End = g('genF1End').value;
+      if (g('genF2Start') && g('genF2Start').value) cfg.f2Start = g('genF2Start').value;
+      if (g('genF2End') && g('genF2End').value) cfg.f2End = g('genF2End').value;
+    }
+
     function openAutoGenModal() {
       ensureDemandLoaded();
       document.getElementById('genEnableF2').checked = !!state.demandConfig.enableF2;
@@ -3045,6 +3059,11 @@
       document.querySelectorAll('.genEmpPick').forEach(cb => cb.checked = !!checked);
     }
 
+    function isProtectedAbsence(empId, dateISO) {
+      const sh = state.shifts[`${empId}_${dateISO}`];
+      return !!(sh && ['ferie', 'permesso', 'malattia'].includes(sh.type));
+    }
+
     function isEmployeeUnavailableOnDate(emp, dayIdx, dateISO) {
       if (emp.standby) return true;
       if (Number(emp.fixedOff) === dayIdx) return true;
@@ -3097,20 +3116,47 @@
       const pool = (state.employees || []).filter(e => selectedIds.has(e.id));
       if (pool.length === 0) { alert('Seleziona almeno una persona da usare nel generatore.'); return; }
 
+      {
+        const staffRoles = new Set(pool.map(e => String(e.role || '').trim().toLowerCase()));
+        let totalNeed = 0;
+        dateISOs.forEach(iso => {
+          const di = (new Date(iso + 'T00:00:00').getDay() + 6) % 7;
+          const dm = state.weeklyDemand[di];
+          if (!dm || dm.closed) return;
+          [dm.f1, enableF2 ? dm.f2 : {}, dm.boost && dm.boost.enabled ? dm.boost.roles : {}].forEach(map => {
+            Object.entries(map || {}).forEach(([r, n]) => { if (staffRoles.has(String(r).toLowerCase())) totalNeed += Number(n) || 0; });
+          });
+        });
+        if (totalNeed === 0) {
+          alert('Nessun fabbisogno per i ruoli del personale selezionato (' + [...new Set(pool.map(e => e.role))].join(', ') + ').\n\nNel calendario, inserisci quante persone servono per ruolo (es. Bar = 1) e togli la spunta da "Giorno di chiusura" dove serve.');
+          return;
+        }
+      }
+
       const tracker = {};
       pool.forEach(emp => { tracker[emp.id] = { assignedHours: 0, assignedDays: 0, splitCount: 0, workedYesterdayNight: false }; });
 
-      // preload tracker from existing work shifts in the same range (for overwrite=no / continuity)
-      pool.forEach(emp => {
-        dateISOs.forEach(dateISO => {
-          const s = state.shifts[`${emp.id}_${dateISO}`];
-          if (s && s.type === 'work') {
-            tracker[emp.id].assignedDays++;
-            tracker[emp.id].assignedHours += getShiftHours(s);
-            if (s.s1Start && s.s1End && s.s2Start && s.s2End) tracker[emp.id].splitCount++;
-          }
+      // i limiti (ore contratto, giorni max, spezzati) sono SETTIMANALI: il tracker riparte ogni lunedì
+      const resetWeekTracker = (fromISO) => {
+        const wk = [];
+        for (const iso of dateISOs.slice().sort()) {
+          if (iso < fromISO) continue;
+          wk.push(iso);
+          if (new Date(iso + 'T00:00:00').getDay() === 0) break; // domenica = fine settimana
+        }
+        pool.forEach(emp => {
+          tracker[emp.id] = { assignedHours: 0, assignedDays: 0, splitCount: 0, workedYesterdayNight: false };
+          if (overwrite) return;
+          wk.forEach(iso => {
+            const sh = state.shifts[`${emp.id}_${iso}`];
+            if (sh && sh.type === 'work') {
+              tracker[emp.id].assignedDays++;
+              tracker[emp.id].assignedHours += getShiftHours(sh);
+              if (sh.s1Start && sh.s1End && sh.s2Start && sh.s2End) tracker[emp.id].splitCount++;
+            }
+          });
         });
-      });
+      };
 
       const uncoveredWarnings = [];
       const sortedDates = dateISOs.slice().sort();
@@ -3119,6 +3165,7 @@
         const dateISO = sortedDates[di];
         const dObj = new Date(dateISO + 'T00:00:00');
         const d = dObj.getDay() === 0 ? 6 : dObj.getDay() - 1; // 0=Lun
+        if (di === 0 || d === 0) resetWeekTracker(dateISO);
         const dem = state.weeklyDemand[d] || getDefaultWeeklyDemand()[d];
         const dayRoles = getActiveRolesInStaff();
         const boost = (dem && dem.boost) ? dem.boost : { enabled: false, start: '10:00', end: '14:00', roles: {} };
